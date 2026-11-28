@@ -26,6 +26,7 @@
       transform: rotate(var(--tilt)); transform-origin: left top;
     }
     .banner .jm-hero__tape .jm-tape__shell > svg { width: 290px; }
+    .banner .confetti { position: absolute; inset: 0; width: 1280px; height: 420px; }
   </style>
 </head>
 <body>
@@ -33,13 +34,15 @@
     <span class="jm-logo jm-logo--xl">jamster</span>
     <p class="slogan">The music game built from your own playlists.</p>
 
-    <div class="jm-hero__float" style="left: 646px; top: 22px"><div class="jm-card" style="transform: rotate(-9deg) scale(1.05)"><span class="jm-card__year">1975</span><span class="jm-card__title">Bohemian Rhapsody</span><span class="jm-card__artist">Queen</span></div></div>
-    <div class="jm-hero__float" style="left: 1080px; top: 40px"><div class="jm-card" style="transform: rotate(8deg) scale(1.05)"><span class="jm-card__year">1994</span><span class="jm-card__title">Zombie</span><span class="jm-card__artist">The Cranberries</span></div></div>
-    <div class="jm-hero__float" style="left: 610px; top: 272px"><div class="jm-card" style="transform: rotate(6deg) scale(0.95)"><span class="jm-card__year">2010</span><span class="jm-card__title">Dancing On My Own</span><span class="jm-card__artist">Robyn</span></div></div>
-    <div class="jm-hero__float" style="left: 1132px; top: 262px"><div class="jm-card" style="transform: rotate(-12deg) scale(0.95)"><span class="jm-card__year">2016</span><span class="jm-card__title">Redbone</span><span class="jm-card__artist">Childish Gambino</span></div></div>
-    <div class="jm-hero__float" style="left: 958px; top: 232px; z-index: 3"><div class="jm-card jm-card--mystery" style="transform: rotate(var(--tilt)) scale(1.2)"><span class="jm-card__year">????</span></div></div>
+    <svg class="confetti" viewBox="0 0 1280 420" aria-hidden="true"></svg>
 
-    <div class="jm-tape jm-hero__tape" style="left: 770px; top: 90px" aria-hidden="true"><div class="jm-tape__bob"><div class="jm-tape__shell">
+    <div class="jm-hero__float" style="left: 640px; top: 58px"><div class="jm-card" style="transform: rotate(-9deg) scale(1.05)"><span class="jm-card__year">1987</span><span class="jm-card__title">Never Gonna Give You Up</span><span class="jm-card__artist">Rick Astley</span></div></div>
+    <div class="jm-hero__float" style="left: 1064px; top: 62px"><div class="jm-card" style="transform: rotate(8deg) scale(1.05)"><span class="jm-card__year">1984</span><span class="jm-card__title">Careless Whisper</span><span class="jm-card__artist">George Michael</span></div></div>
+    <div class="jm-hero__float" style="left: 612px; top: 246px"><div class="jm-card" style="transform: rotate(6deg) scale(0.95)"><span class="jm-card__year">1999</span><span class="jm-card__title">Sandstorm</span><span class="jm-card__artist">Darude</span></div></div>
+    <div class="jm-hero__float" style="left: 1098px; top: 238px"><div class="jm-card" style="transform: rotate(-12deg) scale(0.95)"><span class="jm-card__year">1984</span><span class="jm-card__title">Last Christmas</span><span class="jm-card__artist">Wham!</span></div></div>
+    <div class="jm-hero__float" style="left: 944px; top: 226px; z-index: 3"><div class="jm-card jm-card--mystery" style="transform: rotate(var(--tilt)) scale(1.2)"><span class="jm-card__year">????</span></div></div>
+
+    <div class="jm-tape jm-hero__tape" style="left: 758px; top: 94px" aria-hidden="true"><div class="jm-tape__bob"><div class="jm-tape__shell">
       <svg viewBox="0 0 300 190" width="290" height="184">
         <rect class="t-shell" x="4" y="4" width="292" height="182" rx="18" stroke-width="7"></rect>
         <circle class="t-ink" cx="17" cy="17" r="4.5"></circle><circle class="t-ink" cx="283" cy="17" r="4.5"></circle><circle class="t-ink" cx="17" cy="173" r="4.5"></circle><circle class="t-ink" cx="283" cy="173" r="4.5"></circle>
@@ -57,5 +60,79 @@
       </svg>
     </div></div></div>
   </div>
+  <script>
+    // Confetti round the edges, drawn like the app's (frontend/src/components/confetti.ts): flat
+    // paper strips, squares and dots caught mid-turn, showing a darker back, and curly streamers.
+    // A seeded random keeps every render the same; change SEED for another scatter.
+    (() => {
+      const SEED = 11111
+      const COUNT = 64
+      const COLORS = ['--coral', '--mustard', '--right', '--player-4', '--player-5']
+      const SHAPES = ['strip', 'strip', 'strip', 'dot', 'dot', 'square', 'streamer', 'streamer']
+      // Kept clear: the logo, the slogan, and the cards and tape (a piece may tuck under a card's edge).
+      const CLEAR = [
+        [80, 70, 590, 230], [100, 215, 520, 330],
+        [655, 50, 795, 210], [1070, 55, 1210, 200], [620, 240, 750, 380], [1095, 230, 1230, 380],
+        [760, 90, 1060, 300], [930, 220, 1100, 370],
+      ]
+      let seed = SEED
+      const random = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
+      const between = (from, to) => from + (to - from) * random()
+      const pick = (list) => list[Math.floor(random() * list.length)]
+      const css = getComputedStyle(document.documentElement)
+      const darken = (hex) => '#' + [1, 3, 5].map((i) =>
+        Math.round(parseInt(hex.slice(i, i + 2), 16) * 0.82).toString(16).padStart(2, '0')).join('')
+
+      const placed = []
+      const free = (x, y) =>
+        !CLEAR.some(([l, t, r, b]) => x > l && x < r && y > t && y < b) &&
+        placed.every((p) => Math.hypot(p.x - x, p.y - y) > 46)
+      for (let tries = 0; placed.length < COUNT && tries < 20000; tries++) {
+        const x = between(-6, 1286)
+        const y = between(-6, 426)
+        // Thick at the edges, thinning out towards the middle.
+        const edge = Math.min(x, 1280 - x, y, 420 - y)
+        if (random() > 0.06 + Math.exp(-Math.max(0, edge) / 34)) continue
+        if (free(x, y)) placed.push({ x, y })
+      }
+
+      const svg = document.querySelector('.confetti')
+      const ns = 'http://www.w3.org/2000/svg'
+      const add = (name, attributes) => {
+        const element = document.createElementNS(ns, name)
+        for (const [key, value] of Object.entries(attributes)) element.setAttribute(key, value)
+        svg.append(element)
+      }
+      for (const { x, y } of placed) {
+        const shape = pick(SHAPES)
+        const color = css.getPropertyValue(pick(COLORS)).trim()
+        const s = between(14, 22)
+        const angle = between(0, 360)
+        // How far the paper has turned on each axis; a negative turn shows the back.
+        const across = pick([-1, 1]) * between(0.3, 1)
+        const down = pick([-1, 1]) * between(0.55, 1)
+        const turn = `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(0)})`
+        if (shape === 'streamer') {
+          const half = s * 1.1
+          const bend = s * 0.55 * between(-1, 1)
+          add('path', {
+            d: `M${-half} 0Q${-half / 2} ${bend} 0 0T${half} 0`, transform: turn,
+            fill: 'none', stroke: color, 'stroke-width': 3.4, 'stroke-linecap': 'round',
+          })
+        } else if (shape === 'dot') {
+          const r = s * 0.34
+          add('ellipse', { rx: Math.abs(r * across), ry: r, transform: turn, fill: across < 0 ? darken(color) : color })
+        } else {
+          const square = shape === 'square'
+          const w = (square ? 0.36 : 0.5) * s * Math.abs(across)
+          const h = (square ? 0.36 : 0.2) * s * Math.abs(down)
+          add('rect', {
+            x: -w, y: -h, width: 2 * w, height: 2 * h, transform: turn,
+            fill: across * down < 0 ? darken(color) : color,
+          })
+        }
+      }
+    })()
+  </script>
 </body>
 </html>

@@ -1,0 +1,61 @@
+<!doctype html>
+<!--
+  The README's banner, drawn with the design system's Hero parts.
+  It is drawn at 1280 x 420 and scaled up twice. Render it to hero.png from the repository root,
+  then make its corners round and transparent:
+    firefox --headless --no-remote --profile "$(mktemp -d)" --window-size=2560,840 \
+      --screenshot "$PWD/docs/readme/hero.png" "file://$PWD/docs/readme/hero.html"
+    magick docs/readme/hero.png \( +clone -alpha extract -fill black -colorize 100 \
+      -fill white -draw "roundrectangle 0,0,2559,839,56,56" \) \
+      -alpha off -compose CopyOpacity -composite docs/readme/hero.png
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Jamster</title>
+  <link rel="stylesheet" href="../design/system/tokens.css">
+  <link rel="stylesheet" href="../design/system/components/bundle.css">
+  <style>
+    html, body { margin: 0; width: 2560px; height: 840px; overflow: hidden; background: var(--paper); }
+    * { animation: none !important; }
+    .banner { position: relative; width: 1280px; height: 420px; transform: scale(2); transform-origin: 0 0; }
+    .banner .jm-logo--xl { position: absolute; left: 96px; top: 100px; font-size: 64px; line-height: 76px; padding: 8px 40px; }
+    .banner .slogan {
+      position: absolute; left: 112px; top: 240px; margin: 0; max-width: 440px;
+      font: 800 30px/40px var(--font-ui); letter-spacing: -0.01em;
+      transform: rotate(var(--tilt)); transform-origin: left top;
+    }
+    .banner .jm-hero__tape .jm-tape__shell > svg { width: 290px; }
+  </style>
+</head>
+<body>
+  <div class="banner jm-hero">
+    <span class="jm-logo jm-logo--xl">jamster</span>
+    <p class="slogan">The music game built from your own playlists.</p>
+
+    <div class="jm-hero__float" style="left: 646px; top: 22px"><div class="jm-card" style="transform: rotate(-9deg) scale(1.05)"><span class="jm-card__year">1975</span><span class="jm-card__title">Bohemian Rhapsody</span><span class="jm-card__artist">Queen</span></div></div>
+    <div class="jm-hero__float" style="left: 1080px; top: 40px"><div class="jm-card" style="transform: rotate(8deg) scale(1.05)"><span class="jm-card__year">1994</span><span class="jm-card__title">Zombie</span><span class="jm-card__artist">The Cranberries</span></div></div>
+    <div class="jm-hero__float" style="left: 610px; top: 272px"><div class="jm-card" style="transform: rotate(6deg) scale(0.95)"><span class="jm-card__year">2010</span><span class="jm-card__title">Dancing On My Own</span><span class="jm-card__artist">Robyn</span></div></div>
+    <div class="jm-hero__float" style="left: 1132px; top: 262px"><div class="jm-card" style="transform: rotate(-12deg) scale(0.95)"><span class="jm-card__year">2016</span><span class="jm-card__title">Redbone</span><span class="jm-card__artist">Childish Gambino</span></div></div>
+    <div class="jm-hero__float" style="left: 958px; top: 232px; z-index: 3"><div class="jm-card jm-card--mystery" style="transform: rotate(var(--tilt)) scale(1.2)"><span class="jm-card__year">????</span></div></div>
+
+    <div class="jm-tape jm-hero__tape" style="left: 770px; top: 90px" aria-hidden="true"><div class="jm-tape__bob"><div class="jm-tape__shell">
+      <svg viewBox="0 0 300 190" width="290" height="184">
+        <rect class="t-shell" x="4" y="4" width="292" height="182" rx="18" stroke-width="7"></rect>
+        <circle class="t-ink" cx="17" cy="17" r="4.5"></circle><circle class="t-ink" cx="283" cy="17" r="4.5"></circle><circle class="t-ink" cx="17" cy="173" r="4.5"></circle><circle class="t-ink" cx="283" cy="173" r="4.5"></circle>
+        <rect class="t-window" x="92" y="70" width="116" height="40" rx="20"></rect>
+        <circle class="t-pack" cx="105" cy="90" r="36" style="transform: scale(0.77)"></circle>
+        <circle class="t-pack" cx="195" cy="90" r="36" style="transform: scale(0.63)"></circle>
+        <g class="t-reel"><circle class="t-hub" cx="105" cy="90" r="13" stroke-width="4"></circle><path class="t-spoke" d="M105 80v20M96.3 85l17.4 10M96.3 95l17.4-10" stroke-width="4"></path></g>
+        <g class="t-reel"><circle class="t-hub" cx="195" cy="90" r="13" stroke-width="4"></circle><path class="t-spoke" d="M195 80v20M186.3 85l17.4 10M186.3 95l17.4-10" stroke-width="4"></path></g>
+        <path class="t-label" fill-rule="evenodd" stroke-width="5" d="M30 18H270A8 8 0 0 1 278 26V138A8 8 0 0 1 270 146H30A8 8 0 0 1 22 138V26A8 8 0 0 1 30 18Z M92 70H208A20 20 0 0 1 208 110H92A20 20 0 0 1 92 70Z"></path>
+        <text class="t-year" x="150" y="60" text-anchor="middle">????</text>
+        <rect class="t-track" x="40" y="122" width="220" height="11" rx="5.5"></rect>
+        <rect class="t-bar" x="40" y="122" width="84" height="11" rx="5.5"></rect>
+        <path class="t-foot" stroke-width="5" d="M78 186L90 156H210L222 186"></path>
+        <circle class="t-ink" cx="112" cy="174" r="6"></circle><circle class="t-ink" cx="188" cy="174" r="6"></circle>
+      </svg>
+    </div></div></div>
+  </div>
+</body>
+</html>

@@ -1,24 +1,21 @@
 import { Button, Token } from '../../../components/Button.tsx'
 import { Countdown } from '../../../components/Countdown.tsx'
 import { useRoomTools } from '../../room/context.ts'
-import { pickingItems, slotRangeShort } from '../board.ts'
-import { Board } from '../components/Board.tsx'
-import { GameScreen } from '../components/GameScreen.tsx'
+import { slotRangeShort } from '../board.ts'
 import { MomentPanel, PlayerCell } from '../components/MomentPanel.tsx'
 import type { Turn } from '../turn.ts'
 
 /**
- * 2 · Challenge: the other players get a few seconds to say the player on turn is wrong. The
+ * 2 · Challenge, its panel: the other players get a few seconds to say the player on turn is wrong. The
  * first to challenge is the only challenger; not challenging before the countdown ends is
  * passing. Each device shows only the players it plays for: one Challenge button for a single
  * player, a row each when the host decides for several.
  */
 export default function Challenge({ turn }: { turn: Turn }) {
-  const { room, you, name, player, canActFor, as, send } = useRoomTools()
+  const { you, name, player, canActFor, as, send } = useRoomTools()
   const { game, cards } = turn
   const who = name(game.active)
   const slot = game.slot ?? 0
-  const items = pickingItems(cards, [{ name: who, slot }])
   const mine = game.players.filter((p) => p.id !== game.active && canActFor(p.id))
 
   const challenge = (id: string, tokens: number, size?: 'xl') => (
@@ -56,43 +53,30 @@ export default function Challenge({ turn }: { turn: Turn }) {
     <div className="jm-players app-scroll">{mine.map((p) => cell(p.id, p.tokens))}</div>
   ) : (
     <p className="jm-moment__sub">
-      {game.active === you.player_id ? 'The others' : `Everyone but ${who}`} can challenge until
-      the time runs out.
+      {game.active === you.player_id ? 'The others' : `Everyone but ${who}`} can challenge until the
+      time runs out.
     </p>
   )
 
   return (
-    <GameScreen
-      turn={turn}
-      panel={
-        <MomentPanel
-          phase="Challenge"
-          className="game__challenge"
-          ring={
-            game.window_left_ms !== null && (
-              <Countdown
-                key={game.window_left_ms}
-                ms={game.window_left_ms}
-                total={game.window_total_ms ?? game.window_left_ms}
-                label={(seconds) => `${seconds} seconds left to challenge`}
-              />
-            )
-          }
-        >
-          <h1 className="jm-moment__headline">
-            {who} says {slotRangeShort(cards, slot)}. Is that right?
-          </h1>
-          {decision}
-        </MomentPanel>
+    <MomentPanel
+      phase="Challenge"
+      className="game__challenge"
+      ring={
+        game.window_left_ms !== null && (
+          <Countdown
+            key={game.window_left_ms}
+            ms={game.window_left_ms}
+            total={game.window_total_ms ?? game.window_left_ms}
+            label={(seconds) => `${seconds} seconds left to challenge`}
+          />
+        )
       }
-      board={
-        <Board
-          owner={who}
-          count={`${cards.length} of ${room.settings.cards_to_win}`}
-          items={items}
-          spaced
-        />
-      }
-    />
+    >
+      <h1 className="jm-moment__headline">
+        {who} says {slotRangeShort(cards, slot)}. Is that right?
+      </h1>
+      {decision}
+    </MomentPanel>
   )
 }

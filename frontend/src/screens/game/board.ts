@@ -75,8 +75,8 @@ export type GridItem = BoardItem | { kind: 'slot' }
 /**
  * The row on the desktop's fixed grid of slot and card columns: slot, card, slot, card … slot.
  * A gap fills a slot; where none is offered an empty slot keeps its place, and a pick takes a
- * card column with a slot on each side. So cards line up across rows and nothing moves between
- * phases: the revealed card lands where the pick was. The phone hides the empty slots.
+ * card column with a slot on each side. So cards line up across the desktop's rows and nothing
+ * moves between phases: the revealed card lands where the pick was.
  */
 export function withSlots(items: BoardItem[]): GridItem[] {
   const grid: GridItem[] = []

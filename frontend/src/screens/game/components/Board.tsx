@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef } from 'react'
 import type { ReactNode } from 'react'
 import { Gap, PickCard, SongCard } from '../../../components/SongCard.tsx'
 import type { Song } from '../../../components/types.ts'
@@ -27,8 +27,6 @@ interface BoardProps {
   /** "4 of 10" */
   count: string
   items: BoardItem[]
-  /** No gaps (challenge, reveal): the wider 10px rhythm. */
-  spaced?: boolean
   /** Describes the board for screen readers; defaults to "<owner>'s timeline". */
   label?: string
 }
@@ -37,9 +35,17 @@ interface BoardProps {
  * The active player's timeline, full width along the bottom, oldest on the left. Cards keep their
  * fixed width; when the row doesn't fit it scrolls sideways with a bar under it (the mouse wheel
  * scrolls it too), and the pick being placed is kept in view.
+ *
+ * Nothing on it moves between the phases of a turn, unlike the design's Board, which drops the
+ * gaps for the challenge and the reveal and spaces the cards wider instead. Here every phase has
+ * the same slot between two cards: a gap where one can be picked, else an empty place as wide.
+ * The room above the cards for the reveal's marks is always kept, the scroll bar takes none, and
+ * a pick is exactly as wide as a card, so the revealed card lands where the pick was.
  */
-export function Board({ owner, count, items, spaced, label }: BoardProps) {
+export function Board({ owner, count, items, label }: BoardProps) {
   const row = useRef<HTMLDivElement>(null)
+  // The first position is taken at once; later moves glide.
+  const placed = useRef(false)
   // On desktop the row wraps instead of scrolling sideways; only a window too short for every row
   // scrolls it down.
   const desktop = useDesktop()
@@ -49,30 +55,33 @@ export function Board({ owner, count, items, spaced, label }: BoardProps) {
   const tall = desktop && y.overflows
   useWheelScrollsSideways(row)
 
-  // Keep the pick being placed in the middle when it moves: sideways on the phone, and up or down
-  // on a desktop window too short for every row.
-  useEffect(() => {
+  // Keep the pick being placed in the middle when it moves, or else the revealed card: sideways on
+  // the phone, and up or down on a desktop window too short for every row. Before paint, so a
+  // board that opens on a reveal (after a reload) shows the card straight away.
+  useLayoutEffect(() => {
     const element = row.current
-    const pick = element?.querySelector<HTMLElement>('.jm-card--mystery:not(.jm-card--pick-done)')
-    if (!element || !pick) return
+    if (!element) return
+    const target =
+      element.querySelector<HTMLElement>('.jm-card--mystery:not(.jm-card--pick-done)') ??
+      element.querySelector<HTMLElement>('.jm-card--new, .app-card--ghost')
+    if (!target) return
+    const behavior = placed.current ? 'smooth' : 'instant'
+    placed.current = true
     if (!desktop && element.scrollWidth > element.clientWidth) {
-      const left = pick.offsetLeft + pick.offsetWidth / 2 - element.clientWidth / 2
-      element.scrollTo({ left, behavior: 'smooth' })
+      const left = target.offsetLeft + target.offsetWidth / 2 - element.clientWidth / 2
+      element.scrollTo({ left, behavior })
     } else if (desktop && element.scrollHeight > element.clientHeight + 1) {
       const box = element.getBoundingClientRect()
-      const card = pick.getBoundingClientRect()
+      const card = target.getBoundingClientRect()
       const top = element.scrollTop + card.top - box.top + card.height / 2 - box.height / 2
-      element.scrollTo({ top, behavior: 'smooth' })
+      element.scrollTo({ top, behavior })
     }
   }, [items, desktop])
 
-  const hasMarks = items.some((item) => item.kind === 'card' && item.mark !== undefined)
   const rowClasses = [
     'jm-board__row',
     scroll.overflows && 'jm-board__row--scroll',
     tall && 'app-board__row--tall',
-    spaced && 'app-board__row--spaced',
-    hasMarks && 'app-board__row--marks',
   ]
 
   return (
@@ -108,6 +117,7 @@ export function Board({ owner, count, items, spaced, label }: BoardProps) {
           }
         })}
       </div>
+      {/* Drawn over the bottom of the row (Board.css), so it takes no room of its own. */}
       {scroll.overflows && (
         <div className="jm-board__scrollbar" aria-hidden="true">
           <span style={{ width: `${scroll.share * 100}%`, left: `${scroll.start * 100}%` }} />

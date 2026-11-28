@@ -1,10 +1,41 @@
-/* The board without gaps (challenge, reveal): a wider 10px rhythm, and room above for marks. */
-.app-board__row--spaced {
-  gap: 10px;
+/* The row is the same in every phase (Board.tsx). It can always scroll sideways, so the pick is
+   put in view on the first try, before the scroll bar has measured it; a row that scrolls cuts off
+   whatever sticks out above or below it, so it holds all of that itself: 13px above the cards for
+   the reveal's marks, and 9px below them for the tilted pick's corner and the shadows. That is
+   more than the board has on a 390px-high screen, so the row reaches down over the screen's 12px
+   bottom padding (jm-screen), and the scroll bar is drawn there, behind the cards, rather than
+   taking a line of its own. On that screen the 108px cards then fit the row exactly. */
+.jm-board {
+  position: relative;
 }
 
-.app-board__row--marks {
-  padding-top: 14px;
+.jm-board .jm-board__row {
+  position: relative;
+  z-index: 1;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  margin-bottom: -12px;
+  padding: 13px 4px 9px 2px;
+}
+
+.jm-board .jm-board__row::-webkit-scrollbar {
+  display: none;
+}
+
+/* 2px above the screen's bottom edge, under the cards' shadows. */
+.jm-board .jm-board__scrollbar {
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  bottom: -10px;
+  margin: 0;
+}
+
+/* A pick is exactly as wide as a card, so the revealed card takes its place without a nudge.
+   The tilt is drawn over the 6px spacing. */
+.jm-board .jm-card--mystery {
+  margin: 0;
 }
 
 /* "4 of 10" next to the owner's name. */
@@ -12,9 +43,12 @@
   font-size: 12px;
 }
 
-/* An empty slot keeps a gap's place on the desktop grid; the phone has no use for it. */
+/* An empty slot keeps a gap's place where none can be picked, so the cards don't move when the
+   gaps come and go. */
 .app-board__slot {
-  display: none;
+  flex: 0 0 var(--gap-w);
+  width: var(--gap-w);
+  height: var(--card-h);
 }
 
 /* ---------- Desktop (styles/desktop.css): the timeline wraps instead of scrolling ---------- */
@@ -31,14 +65,17 @@
 }
 
 /* A fixed grid of slot + card columns, as many as fit (seven cards a row at 1280px). Every row
-   starts with a slot, so cards line up above and below each other. */
+   starts with a slot, so cards line up above and below each other. Every row keeps room above it
+   for the reveal's marks, in every phase, so the rows don't move down when they appear. */
 .jm-desktop .jm-board__row {
   display: grid;
   grid-template-columns: repeat(auto-fill, 30px 136px);
   align-content: start;
   align-items: center;
-  gap: 20px 8px;
-  padding: 6px 4px 8px;
+  gap: 32px 8px;
+  margin-bottom: 0;
+  padding: 20px 4px 8px;
+  overflow: visible;
 }
 
 /* A window too short for every row: the row scrolls down (marks at its right edge may then be
@@ -49,20 +86,8 @@
   scrollbar-width: thin;
 }
 
-.jm-desktop .jm-board__row.app-board__row--marks {
-  row-gap: 32px;
-  padding-top: 20px;
-}
-
-.jm-desktop .app-board__slot {
-  display: block;
-  width: 30px;
-  height: 132px;
-}
-
 .jm-desktop .jm-board .jm-card--mystery {
   gap: 6px;
-  margin: 0;
 }
 
 .jm-desktop .jm-board .jm-card--mystery .jm-card__year {

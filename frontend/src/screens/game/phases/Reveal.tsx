@@ -1,28 +1,24 @@
 import { Button, Token } from '../../../components/Button.tsx'
 import { Countdown } from '../../../components/Countdown.tsx'
 import { Icon } from '../../../components/Icon.tsx'
-import { Mark } from '../../../components/SongCard.tsx'
 import type { Player } from '../../../components/types.ts'
 import { useRoomTools } from '../../room/context.ts'
-import { revealItems, slotRangeShort } from '../board.ts'
-import { Board } from '../components/Board.tsx'
-import { GameScreen } from '../components/GameScreen.tsx'
 import { MomentPanel, SongResult } from '../components/MomentPanel.tsx'
 import { lastCard } from '../rules.ts'
 import type { Turn } from '../turn.ts'
 import { revealOutcome } from './reveal.ts'
 import { useRevealConfetti } from './revealConfetti.ts'
 
-/** 4 · Reveal and result: the song and its cover, and the next song on its way. The board's
-    marks say who was right. */
+/** 4 · Reveal and result, its panel: the song and its cover, and the next song on its way. The
+    board's marks say who was right. */
 export default function Reveal({ turn }: { turn: Turn }) {
   const { room, you, name, player, send } = useRoomTools()
-  const { game, active, cards, loading } = turn
+  const { game, cards, loading } = turn
   const result = revealOutcome(game, cards, name)
   useRevealConfetti(game, player)
   if (!game.card || !result) return null
   const card = game.card
-  const { revealed, kept, winner, before, guesses, at } = result
+  const { revealed } = result
   // Time left before the automatic next song; null when it isn't counting down.
   const advance = loading ? null : game.advance_left_ms
   // After the game's last card, the next turn shows the winner instead of a song.
@@ -32,15 +28,6 @@ export default function Reveal({ turn }: { turn: Turn }) {
   const keep = game.advance_total_ms !== null
 
   const who = name(game.active)
-  const items = revealItems(before, revealed, guesses, winner, kept, at, (right, guess, edge) => (
-    <Mark
-      key={guess.id}
-      right={right}
-      before={edge}
-      initial={guess.name.charAt(0).toUpperCase()}
-      label={`${guess.name} ${guess.id === game.active ? 'placed it' : 'guessed'} ${slotRangeShort(before, guess.slot)}: ${right ? 'right' : 'wrong'}`}
-    />
-  ))
 
   // known_by holds display names; match them to the seats for the avatars.
   const from: Player[] = card.known_by.map((known) => {
@@ -66,84 +53,70 @@ export default function Reveal({ turn }: { turn: Turn }) {
   )
 
   return (
-    <GameScreen
-      turn={turn}
-      panel={
-        <MomentPanel
-          phase="Reveal"
-          className={you.is_host || keep ? 'game__result' : 'game__result game__result--watch'}
-          ring={
-            advance !== null && (
-              <Countdown
-                key={advance}
-                ms={advance}
-                total={game.advance_total_ms ?? advance}
-                label={(seconds) =>
-                  ending ? `Game ends in ${seconds} seconds` : `Next song in ${seconds} seconds`
-                }
-              />
-            )
-          }
-        >
-          <SongResult song={revealed} cover={card.image_url} from={from} />
-          {/* Only the host judges and moves on, so the player on turn can neither award
-              themselves the token nor cut the others' listening short. Anyone may keep
-              listening, since that only stops the countdown. */}
-          {you.is_host ? (
-            <div className="game__outcome-actions">
-              <Button
-                pressed={game.named === true}
-                checkmark={false}
-                aria-label={`${who} named title and artist: 1 token`}
-                onClick={() => send({ type: 'set_named', value: game.named !== true })}
-              >
-                Named the song <Token>+1</Token>
-              </Button>
+    <MomentPanel
+      phase="Reveal"
+      className={you.is_host || keep ? 'game__result' : 'game__result game__result--watch'}
+      ring={
+        advance !== null && (
+          <Countdown
+            key={advance}
+            ms={advance}
+            total={game.advance_total_ms ?? advance}
+            label={(seconds) =>
+              ending ? `Game ends in ${seconds} seconds` : `Next song in ${seconds} seconds`
+            }
+          />
+        )
+      }
+    >
+      <SongResult song={revealed} cover={card.image_url} from={from} />
+      {/* Only the host judges and moves on, so the player on turn can neither award
+          themselves the token nor cut the others' listening short. Anyone may keep
+          listening, since that only stops the countdown. */}
+      {you.is_host ? (
+        <div className="game__outcome-actions">
+          <Button
+            pressed={game.named === true}
+            checkmark={false}
+            aria-label={`${who} named title and artist: 1 token`}
+            onClick={() => send({ type: 'set_named', value: game.named !== true })}
+          >
+            Named the song <Token>+1</Token>
+          </Button>
+          {keepListening}
+          <Button
+            variant="primary"
+            className="game__next"
+            disabled={loading}
+            aria-busy={loading}
+            onClick={() => turn.draw({ type: 'next_turn' })}
+          >
+            <Icon name="skip" />
+            {loading ? 'Loading…' : ending ? 'Finish game' : 'Next song'}
+          </Button>
+        </div>
+      ) : (
+        // Everyone else sees it when the host gives the token, as text. Until then it is
+        // hidden but keeps its space, so nothing moves when it appears. With Keep listening
+        // the row copies the host's: an invisible Named the song under the text and an empty
+        // middle place, so Keep listening sits where Next song does, just as wide.
+        <div className="game__outcome-actions">
+          {keep ? (
+            <>
+              <span className="game__named-slot">
+                <Button className="game__ghost" pressed={false} checkmark={false} tabIndex={-1}>
+                  Named the song <Token>+1</Token>
+                </Button>
+                {named}
+              </span>
+              <span className="game__gap" />
               {keepListening}
-              <Button
-                variant="primary"
-                className="game__next"
-                disabled={loading}
-                aria-busy={loading}
-                onClick={() => turn.draw({ type: 'next_turn' })}
-              >
-                <Icon name="skip" />
-                {loading ? 'Loading…' : ending ? 'Finish game' : 'Next song'}
-              </Button>
-            </div>
+            </>
           ) : (
-            // Everyone else sees it when the host gives the token, as text. Until then it is
-            // hidden but keeps its space, so nothing moves when it appears. With Keep listening
-            // the row copies the host's: an invisible Named the song under the text and an empty
-            // middle place, so Keep listening sits where Next song does, just as wide.
-            <div className="game__outcome-actions">
-              {keep ? (
-                <>
-                  <span className="game__named-slot">
-                    <Button className="game__ghost" pressed={false} checkmark={false} tabIndex={-1}>
-                      Named the song <Token>+1</Token>
-                    </Button>
-                    {named}
-                  </span>
-                  <span className="game__gap" />
-                  {keepListening}
-                </>
-              ) : (
-                named
-              )}
-            </div>
+            named
           )}
-        </MomentPanel>
-      }
-      board={
-        <Board
-          owner={who}
-          count={`${active.timeline.length} of ${room.settings.cards_to_win}`}
-          items={items}
-          spaced
-          label={`${who}'s timeline, with everyone's guesses`}
-        />
-      }
-    />
+        </div>
+      )}
+    </MomentPanel>
   )
 }

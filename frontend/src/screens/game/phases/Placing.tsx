@@ -2,16 +2,14 @@ import { useState } from 'react'
 import { Button, Token } from '../../../components/Button.tsx'
 import { useTapWord } from '../../../components/useTapWord.ts'
 import { useRoomTools } from '../../room/context.ts'
-import { pickingItems, slotRange, slotRangeShort } from '../board.ts'
-import { Board } from '../components/Board.tsx'
+import { slotRange, slotRangeShort } from '../board.ts'
 import { BuyButton } from '../components/BuyButton.tsx'
-import { GameScreen } from '../components/GameScreen.tsx'
 import { MomentPanel } from '../components/MomentPanel.tsx'
 import type { Turn } from '../turn.ts'
 
-/** 1 · Placing: the player on turn taps a gap or a card half, then locks it in. */
+/** 1 · Placing, its panel: the player on turn taps a gap on the board, then locks it in. */
 export default function Placing({ turn }: { turn: Turn }) {
-  const { room, you, name, canActFor, isAway, as, send } = useRoomTools()
+  const { you, name, canActFor, isAway, as, send } = useRoomTools()
   const { game, active, cards, loading } = turn
   const who = name(game.active)
   const acting = canActFor(game.active)
@@ -21,16 +19,6 @@ export default function Placing({ turn }: { turn: Turn }) {
   const [skipTapped, setSkipTapped] = useState<number | null>(null)
   const skipping = skipTapped === game.turn_number
   const tap = useTapWord()
-  const count = `${cards.length} of ${room.settings.cards_to_win}`
-
-  const items = acting
-    ? pickingItems(cards, [], {
-        name: who,
-        slot: game.slot,
-        onPick: (slot) => send({ type: 'place', slot, ...as(game.active) }),
-        gapLabel: (slot) => `Put it here: ${slotRange(cards, slot)}`,
-      })
-    : pickingItems(cards, game.slot === null ? [] : [{ name: who, slot: game.slot }])
 
   const skip = (
     <Button
@@ -49,7 +37,7 @@ export default function Placing({ turn }: { turn: Turn }) {
     </Button>
   )
 
-  const panel = acting ? (
+  return acting ? (
     <MomentPanel phase="Guess" label="Your move" className="game__placing">
       <h1 className="jm-moment__headline">
         {game.slot === null ? `${who}, where does it go?` : `${slotRange(cards, game.slot)}?`}
@@ -97,13 +85,5 @@ export default function Placing({ turn }: { turn: Turn }) {
       </h1>
       <p className="jm-moment__sub">You can challenge {who}'s decision after it's locked in.</p>
     </MomentPanel>
-  )
-
-  return (
-    <GameScreen
-      turn={turn}
-      panel={panel}
-      board={<Board owner={who} count={count} items={items} />}
-    />
   )
 }

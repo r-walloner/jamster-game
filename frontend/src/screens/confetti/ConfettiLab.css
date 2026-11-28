@@ -1,4 +1,4 @@
-/* The confetti preview (/confetti): a header, a row of buttons, and the play area. */
+/* The confetti lab (no route; see ConfettiLab.tsx): a header, a row of buttons, and the play area. */
 .lab {
   position: relative;
 }
@@ -83,30 +83,6 @@
   cursor: pointer;
 }
 
-/* Charging: a sticker circle in your colour that grows under the finger. */
-.lab__ring {
-  position: absolute;
-  width: 96px;
-  height: 96px;
-  margin: -48px 0 0 -48px;
-  box-sizing: border-box;
-  border-radius: 50%;
-  border: var(--stroke-control) solid var(--ink);
-  background: var(--pc);
-  box-shadow: var(--shadow-sticker);
-  pointer-events: none;
-  animation: lab-charge linear forwards;
-}
-
-@keyframes lab-charge {
-  from {
-    transform: scale(0.25);
-  }
-  to {
-    transform: scale(1);
-  }
-}
-
 /* The reveal's pop-up: top centre, popping in, gone after 1.5 s (the script removes it). */
 .lab__popup {
   position: absolute;
@@ -140,10 +116,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .lab__ring {
-    animation: none;
-  }
-
   .lab__popup {
     animation: none;
   }

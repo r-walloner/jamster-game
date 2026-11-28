@@ -1,9 +1,18 @@
 import { Children, Fragment } from 'react'
-import type { ReactNode } from 'react'
+import type { HTMLAttributes, ReactNode } from 'react'
 
-/** The frame every screen sits in: the 844 × 390 design, fitted to the viewport by `AppFrame`. */
-export function Screen({ className, children }: { className?: string; children: ReactNode }) {
-  return <main className={['jm-screen', className].filter(Boolean).join(' ')}>{children}</main>
+/** The frame every screen sits in: the 844 × 390 design, fitted to the viewport by `AppFrame`.
+    Other attributes, such as pointer handlers, go on the frame. */
+export function Screen({
+  className,
+  children,
+  ...rest
+}: HTMLAttributes<HTMLElement> & { children: ReactNode }) {
+  return (
+    <main className={['jm-screen', className].filter(Boolean).join(' ')} {...rest}>
+      {children}
+    </main>
+  )
 }
 
 /** The 44px row at the top of every screen. Compose it from Logo, RoomCode, HeaderMeta, Spacer, buttons. */

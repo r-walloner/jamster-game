@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ClientMessage, Device, ServerMessage, StateMessage } from './messages.ts'
+import type {
+  ClientMessage,
+  ConfettiMessage,
+  Device,
+  ServerMessage,
+  StateMessage,
+} from './messages.ts'
 
 // Close codes sent by the backend (web.py and rooms.py).
 const NO_SESSION = 4401
@@ -37,6 +43,8 @@ export function useRoom(code: string) {
   // other states, late by the network's delay, don't nudge the tape back.
   const [songStart, setSongStart] = useState(() => Date.now())
   const socket = useRef<WebSocket | null>(null)
+  // Who hears about other players' confetti: the winner screen, while it's open.
+  const confetti = useRef<((message: ConfettiMessage) => void) | null>(null)
 
   useEffect(() => {
     let stopped = false
@@ -61,9 +69,9 @@ export function useRoom(code: string) {
           if (status !== playback && elapsed_ms !== null) setSongStart(Date.now() - elapsed_ms)
           playback = status
           setState(message)
-        }
-        else if (message.type === 'devices') setDevices(message.devices)
+        } else if (message.type === 'devices') setDevices(message.devices)
         else if (message.type === 'error') setNotice({ ok: false, text: message.message })
+        else if (message.type === 'confetti') confetti.current?.(message)
         else setPlaybackTest({ ok: message.ok, message: message.message })
       }
       ws.onclose = (event) => {
@@ -96,6 +104,14 @@ export function useRoom(code: string) {
 
   const dismissNotice = useCallback(() => setNotice(null), [])
 
+  /** Hands other players' confetti to `listener` until the returned function is called. */
+  const onConfetti = useCallback((listener: (message: ConfettiMessage) => void) => {
+    confetti.current = listener
+    return () => {
+      if (confetti.current === listener) confetti.current = null
+    }
+  }, [])
+
   return {
     state,
     connection,
@@ -106,5 +122,6 @@ export function useRoom(code: string) {
     playbackTest,
     songStart,
     send,
+    onConfetti,
   }
 }

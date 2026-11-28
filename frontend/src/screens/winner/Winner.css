@@ -80,6 +80,8 @@
 }
 
 .winner__rows {
+  /* It still scrolls up and down; a scroll ends a confetti press. */
+  touch-action: pan-y;
   list-style: none;
   margin: 0;
   padding: 0;
@@ -118,6 +120,15 @@
 .winner__cards {
   font: 800 15px/1 var(--font-ui);
   font-variant-numeric: tabular-nums;
+}
+
+/* The whole screen is for confetti: a drag must not scroll, select text or open the long-press
+   menu. */
+.winner__screen {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
 /* ---------- Desktop (styles/desktop.css) ---------- */

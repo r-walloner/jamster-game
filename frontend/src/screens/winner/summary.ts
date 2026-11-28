@@ -10,10 +10,12 @@ export interface WinnerSummary {
   rows: GamePlayerView[]
   /** The ids of everyone who won; more than one on a tie. */
   winners: string[]
-  /** The card that decided it: the one just revealed if the winner got it, else their newest. */
+  /** The card that decided it: the one just revealed if the winner got it, else the last they got. */
   deciding: Song | undefined
   /** The rest of the first winner's timeline, oldest first. */
   rest: Song[]
+  /** The ids of the first winner's cards in the order they came, so the deciding card last. */
+  cameIn: string[]
   /** "Mara wins!", "Mara and Sam win!" */
   headline: string
   /** The near misses: "The deck ran out. Sam was one card behind." */
@@ -29,8 +31,15 @@ export function winnerSummary(
   const winners = game.winners.length > 0 ? game.winners : [rows[0].id]
   const champion = game.players.find((p) => p.id === winners[0]) ?? rows[0]
   const timeline = champion.timeline.map(toSong)
+  const latest = champion.won[champion.won.length - 1]
   const deciding =
-    timeline.find((song) => song.id === game.card?.id) ?? timeline[timeline.length - 1]
+    timeline.find((song) => song.id === game.card?.id) ??
+    timeline.find((song) => song.id === latest) ??
+    timeline[timeline.length - 1]
+  const cameIn = [
+    ...champion.won.filter((id) => id !== deciding?.id),
+    ...(deciding?.id ? [deciding.id] : []),
+  ]
 
   const headline = `${names(winners.map(name))} ${winners.length === 1 ? 'wins' : 'win'}!`
   const runnerUp = rows.find((p) => !winners.includes(p.id))
@@ -60,6 +69,7 @@ export function winnerSummary(
     winners,
     deciding,
     rest: timeline.filter((song) => song !== deciding),
+    cameIn,
     headline,
     sentence: sentences.join(' '),
   }

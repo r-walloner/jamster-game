@@ -2,16 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import { Avatar } from '../../components/Avatar.tsx'
 import { Button } from '../../components/Button.tsx'
-import {
-  bought,
-  charged,
-  pop,
-  right,
-  steal,
-  tap,
-  tinted,
-  trail,
-} from '../../components/confetti.ts'
+import { bought, charged, pop, right, steal, tinted, trail } from '../../components/confetti.ts'
 import type { Point } from '../../components/confetti.ts'
 import type { IconName } from '../../components/Icon.tsx'
 import { Logo } from '../../components/Logo.tsx'
@@ -50,7 +41,7 @@ const FLOATING = [
   },
 ]
 
-/** A press that hasn't moved this far, in viewport pixels, is a tap or a hold, not a drag. */
+/** A press that hasn't moved this far, in viewport pixels, is a hold or a click, not a drag. */
 const DRAG = 10
 /** A press held this long, without moving, starts charging. */
 const HOLD_MS = 250
@@ -83,7 +74,10 @@ interface Popup {
   text: string
 }
 
-/** The confetti preview: every reveal effect and the winner screen's interactions on a blank page. */
+/**
+ * The confetti lab: every reveal effect and the winner screen's controls on a blank page, outside
+ * a room. It has no route; add one in main.tsx (`<Route path="/confetti" …>`) while tuning.
+ */
 export default function ConfettiLab() {
   const confetti = useConfetti()
   const [colour, setColour] = useState<Colour>(1)
@@ -91,7 +85,6 @@ export default function ConfettiLab() {
   const [slow, setSlow] = useState(false)
   const [popup, setPopup] = useState<Popup | null>(null)
   const [mouseTrail, setMouseTrail] = useState(false)
-  const [ring, setRing] = useState<{ x: number; y: number; key: number } | null>(null)
   const [popped, setPopped] = useState<number[]>([])
   const area = useRef<HTMLDivElement>(null)
   const board = useRef<HTMLDivElement>(null)
@@ -172,11 +165,11 @@ export default function ConfettiLab() {
         x: box.left + box.width * (0.15 + 0.7 * Math.random()),
         y: box.top + box.height * (0.2 + 0.6 * Math.random()),
       }
-      confetti.burst(point, tap(tinted(token(next(colour, by)))))
+      confetti.burst(point, charged(0.3, tinted(token(next(colour, by)))))
     }
   }
 
-  // Three players tap at once: one big firework in all their colours.
+  // Three players let go at once: one big firework in all their colours.
   const together = () => {
     const box = area.current?.getBoundingClientRect()
     if (!box) return
@@ -185,22 +178,12 @@ export default function ConfettiLab() {
     confetti.burst(centre, charged(1, [...colours, ...colours, '--label', '--mustard']))
   }
 
-  // Where a viewport point is inside the play area, in its own (unzoomed) pixels.
-  const local = (x: number, y: number) => {
-    const element = area.current!
-    const box = element.getBoundingClientRect()
-    const zoom = box.width / element.offsetWidth || 1
-    return { x: (x - box.left) / zoom, y: (y - box.top) / zoom }
-  }
-
   const onDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.pointerType === 'mouse' && event.button !== 0) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const start = { x: event.clientX, y: event.clientY }
     const timer = window.setTimeout(() => {
-      if (!press.current || press.current.moved) return
-      press.current.holding = true
-      setRing({ ...local(start.x, start.y), key: Date.now() })
+      if (press.current && !press.current.moved) press.current.holding = true
     }, HOLD_MS)
     press.current = {
       id: event.pointerId,
@@ -220,11 +203,8 @@ export default function ConfettiLab() {
       return
     }
     if (current.id !== event.pointerId) return
-    if (current.holding) {
-      // A charging press may wander: the ring follows it.
-      setRing((ring) => ring && { ...ring, ...local(point.x, point.y) })
-      return
-    }
+    // A charging press may wander without turning into a drag.
+    if (current.holding) return
     if (!current.moved && Math.hypot(point.x - current.start.x, point.y - current.start.y) > DRAG) {
       current.moved = true
       window.clearTimeout(current.timer)
@@ -241,16 +221,12 @@ export default function ConfettiLab() {
     if (current.holding) {
       const power = (performance.now() - current.time - HOLD_MS) / CHARGE_MS
       confetti.burst(point, charged(power, tinted(you)))
-      setRing(null)
-    } else if (!current.moved) {
-      confetti.burst(point, tap(tinted(you)))
     }
   }
 
   const onCancel = () => {
     if (press.current) window.clearTimeout(press.current.timer)
     press.current = null
-    setRing(null)
   }
 
   const popCard = (index: number, event: ReactPointerEvent<HTMLDivElement>) => {
@@ -302,7 +278,7 @@ export default function ConfettiLab() {
         <Button onClick={reveal.bought}>Bought</Button>
         <Button onClick={reveal.nobody}>Nobody</Button>
         <span className="lab__divider" />
-        <Button onClick={others}>Others tap</Button>
+        <Button onClick={others}>Others hold</Button>
         <Button onClick={together}>All at once</Button>
       </div>
 
@@ -314,7 +290,7 @@ export default function ConfettiLab() {
         onPointerUp={onUp}
         onPointerCancel={onCancel}
       >
-        <p className="lab__hint">Tap, drag, or press and hold. Tap a floating card to pop it.</p>
+        <p className="lab__hint">Drag, or press and hold. Tap a floating card to pop it.</p>
 
         <div ref={board} className="lab__board">
           <SongCard
@@ -340,14 +316,6 @@ export default function ConfettiLab() {
               </div>
             </div>
           ),
-        )}
-
-        {ring && (
-          <span
-            key={ring.key}
-            className={`lab__ring jm-p${colour}`}
-            style={{ left: ring.x, top: ring.y, animationDuration: `${CHARGE_MS}ms` }}
-          />
         )}
       </div>
 

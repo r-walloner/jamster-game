@@ -109,6 +109,7 @@ function Connected({ code, me }: { code: string; me: Me }) {
     devices: room.devices,
     playbackTest: room.playbackTest,
     songStart: room.songStart,
+    onConfetti: room.onConfetti,
     ...seatHelpers(state),
     open: (next, player) => {
       setView(next)

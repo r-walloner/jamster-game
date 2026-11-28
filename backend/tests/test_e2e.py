@@ -947,3 +947,66 @@ def test_an_away_player_keeps_their_seat_and_the_host_may_skip_their_turn(client
         # Opening the room again in the same browser gives Bob his seat back.
         with bob.socket(code) as b:
             assert until(b, is_type("state"))["you"]["player_id"] == ids["Bob"]
+
+
+def test_confetti_on_the_winner_screen_reaches_the_others_within_a_limit(
+    client: TestClient, fake: FakeSpotify, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(rooms, "CONFETTI_PER_SECOND", 0)  # no refill, so the limit is exact
+    alice, bob = Browser(client), Browser(client)
+    alice.login("alice")
+    assert alice.pick(liked=True)["status"] == "done"
+    bob.get("/api/me")
+    code = alice.request("POST", "/api/rooms").json()["code"]
+    burst = {"type": "confetti", "kind": "charged", "x": 0.25, "y": 0.5, "power": 0.5}
+
+    with alice.socket(code) as a, bob.socket(code) as b:
+        b.send_json({"type": "join", "name": "Bob"})
+        bob_id = until(
+            b, lambda message: message["type"] == "state" and message["you"]["player_id"]
+        )["you"]["player_id"]
+        a.send_json(settings(deck_size=10, cards_to_win=2))
+        a.send_json({"type": "start_game"})
+        room = until(a, state_where(lambda r: r["playback"]["status"] == "playing"))["room"]
+        game = room["game"]
+
+        # During the game it goes nowhere. Once Bob's mistake is answered, his burst is handled;
+        # Alice's own mistake then marks the end of what reached her.
+        b.send_json(burst)
+        b.send_json({"type": "nonsense"})
+        until(b, is_type("error"))
+        a.send_json({"type": "nonsense"})
+        kinds: list[str] = []
+        while not kinds or kinds[-1] != "error":
+            kinds.append(a.receive_json()["type"])
+        assert "confetti" not in kinds
+
+        # The player on turn places the card right and the host reveals it: with two cards, won.
+        active = game["active"]
+        on_turn = b if active == bob_id else a
+        on_turn.send_json(
+            {"type": "place", "slot": right_slot(game, active, year_of(fake.plays[-1].uri))}
+        )
+        on_turn.send_json({"type": "lock"})
+        until(a, state_where(lambda r: r["game"]["phase"] == "challenging"))
+        a.send_json({"type": "reveal"})
+        until(a, state_where(lambda r: r["game"]["phase"] == "revealed"))
+        a.send_json({"type": "next_turn"})
+        until(a, state_where(lambda r: r["game"]["phase"] == "finished"))
+        until(b, state_where(lambda r: r["game"] is not None and r["game"]["phase"] == "finished"))
+
+        # Once it's over, Bob's burst reaches Alice, as his, and neither echoes nor brings a state.
+        b.send_json(burst)
+        b.send_json({"type": "nonsense"})
+        assert a.receive_json() == {**burst, "player_id": bob_id, "card": None}
+        assert b.receive_json()["type"] == "error"
+        until(a, is_type("state"))
+
+        # One burst is spent, so of 40 more only the rest of the limit gets through.
+        for _ in range(40):
+            b.send_json(burst)
+        b.send_json({"type": "nonsense"})
+        passed = 0
+        while a.receive_json()["type"] == "confetti":
+            passed += 1
+        assert passed == rooms.CONFETTI_BURST - 1

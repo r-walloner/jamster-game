@@ -41,6 +41,10 @@ LEFT_ROOM, ROOM_CLOSED = 4200, 4410
 DEAL_SECONDS = 1.5  # the least time between two opening cards landing, so dealing reads as work
 DEALT_SECONDS = 2.5  # how long the full deal shows before the game starts
 KEEP_ROOMS = 100  # room folders kept, each with the room's log and its decks
+# Confetti on the winner screen: each player may send this many bursts a second, and this many at
+# once after a pause. A drag sends one every 50 ms.
+CONFETTI_PER_SECOND = 20
+CONFETTI_BURST = 30
 
 
 class RoomLog(logging.LoggerAdapter[logging.Logger]):
@@ -182,6 +186,7 @@ class Room:
         self._sockets: dict[WebSocket, tuple[str, str | None]] = {}  # -> (client id, spotify id)
         self._sending = asyncio.Lock()
         self._tasks: set[asyncio.Task[Any]] = set()
+        self._confetti_left: dict[str, tuple[float, float]] = {}  # seat id -> (bursts, when)
 
     def close_log(self) -> None:
         """The room is gone: stop writing its log file."""
@@ -232,6 +237,10 @@ class Room:
         """Process one message from a client, then send everyone the current state."""
         self.last_active = time.monotonic()
         client_id, _ = self._sockets[ws]
+        # Confetti comes many times a second and changes nothing, so it gets no state back.
+        if isinstance(raw, dict) and raw.get("type") == "confetti":
+            await self._confetti(ws, client_id, raw)
+            return
         try:
             await self._dispatch(ws, client_id, m.client_message.validate_python(raw))
         except ValidationError as exc:
@@ -260,6 +269,36 @@ class Room:
                     spotify=bool(seat.spotify_id if seat else spotify_id),
                 )
                 await self._deliver(ws, m.StateMessage(you=you, room=room))
+
+    async def _confetti(self, ws: WebSocket, client_id: str, raw: dict[str, Any]) -> None:
+        """Pass a burst on the winner screen to everyone else. One that isn't understood, from a
+        visitor, outside a finished game or over the player's limit is dropped without a word."""
+        try:
+            burst = m.Confetti.model_validate(raw)
+        except ValidationError:
+            return
+        seat = self._seat_of(client_id)
+        if seat is None or self.game is None or self.game.phase != "finished":
+            return
+        now = time.monotonic()
+        left, then = self._confetti_left.get(seat.id, (CONFETTI_BURST, now))
+        left = min(CONFETTI_BURST, left + (now - then) * CONFETTI_PER_SECOND)
+        if left < 1:
+            self._confetti_left[seat.id] = (left, now)
+            return
+        self._confetti_left[seat.id] = (left - 1, now)
+        message = m.ConfettiMessage(
+            player_id=seat.id,
+            kind=burst.kind,
+            x=burst.x,
+            y=burst.y,
+            power=burst.power,
+            card=burst.card,
+        )
+        async with self._sending:
+            for other in list(self._sockets):
+                if other is not ws:
+                    await self._deliver(other, message)
 
     def refresh(self) -> None:
         """Broadcast soon; for callers that are not coroutines."""

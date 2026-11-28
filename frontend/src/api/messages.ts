@@ -112,11 +112,28 @@ export interface Device {
   is_active: boolean
 }
 
+/** A burst on the winner screen: where (shares of the screen's width and height), what kind,
+    how long a charged one was held (0 to 1), and which floating card a pop popped. */
+export interface ConfettiBurst {
+  kind: 'trail' | 'charged' | 'pop'
+  x: number
+  y: number
+  power: number
+  card: number | null
+}
+
+/** Someone else's burst, to draw in their colour. */
+export interface ConfettiMessage extends ConfettiBurst {
+  type: 'confetti'
+  player_id: string
+}
+
 export type ServerMessage =
   | StateMessage
   | { type: 'error'; message: string }
   | { type: 'devices'; devices: Device[] }
   | { type: 'playback_test'; ok: boolean; message: string }
+  | ConfettiMessage
 
 // The host plays for a local (hot-seat) player by naming them in as_player.
 interface Acting {
@@ -140,5 +157,7 @@ export type ClientMessage =
   | ({ type: 'lock' | 'lock_pick' | 'skip' | 'buzz' | 'pass' | 'buy' } & Acting)
   | { type: 'reveal' | 'next_turn' | 'skip_turn' }
   | { type: 'set_named'; value: boolean }
+  /** Not answered with a state. */
+  | ({ type: 'confetti' } & ConfettiBurst)
 
 export type Send = (message: ClientMessage) => void

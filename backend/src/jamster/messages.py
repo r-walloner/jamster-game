@@ -174,6 +174,20 @@ class NextTurn(_Client):
     type: Literal["next_turn"]
 
 
+ConfettiKind = Literal["trail", "charged", "pop"]
+
+
+class Confetti(_Client):
+    """A burst on the winner screen, for the others' screens. Not answered with a state."""
+
+    type: Literal["confetti"]
+    kind: ConfettiKind
+    x: float = Field(ge=0, le=1)  # as a share of the screen's width
+    y: float = Field(ge=0, le=1)  # and of its height
+    power: float = Field(default=0, ge=0, le=1)  # charged: how long it was held
+    card: int | None = Field(default=None, ge=0, le=100)  # pop: which floating card
+
+
 ClientMessage = Annotated[
     Join
     | AddPlayer
@@ -202,7 +216,8 @@ ClientMessage = Annotated[
     | Buy
     | Reveal
     | SetNamed
-    | NextTurn,
+    | NextTurn
+    | Confetti,
     Field(discriminator="type"),
 ]
 client_message: TypeAdapter[ClientMessage] = TypeAdapter(ClientMessage)
@@ -350,3 +365,15 @@ class PlaybackTestMessage(BaseModel):
     type: Literal["playback_test"] = "playback_test"
     ok: bool
     message: str
+
+
+class ConfettiMessage(BaseModel):
+    """Someone else's burst on the winner screen, to draw in their color."""
+
+    type: Literal["confetti"] = "confetti"
+    player_id: str
+    kind: ConfettiKind
+    x: float
+    y: float
+    power: float
+    card: int | None

@@ -285,6 +285,17 @@ a.app-btn--danger {
   position: absolute;
 }
 
+/* A card that pops when pressed (winner screen): only the card itself, as tilted and scaled,
+   takes the press, not the box it floats in. */
+.app-hero__float--pop {
+  pointer-events: none;
+}
+
+.app-hero__float--pop > .jm-card {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
 /* Fading in as it appears, after the animation-delay its component sets (components/fade.ts).
    `both` keeps it invisible while it waits. */
 .app-fade-in {

@@ -1,6 +1,13 @@
 import { createContext, useContext } from 'react'
 import type { Me } from '../../api/http.ts'
-import type { Device, PlayerView, RoomView, Send, StateMessage } from '../../api/messages.ts'
+import type {
+  ConfettiMessage,
+  Device,
+  PlayerView,
+  RoomView,
+  Send,
+  StateMessage,
+} from '../../api/messages.ts'
 import type { PlaybackTest } from '../../api/useRoom.ts'
 import type { Player } from '../../components/types.ts'
 
@@ -17,6 +24,8 @@ export interface RoomTools {
   room: RoomView
   you: StateMessage['you']
   send: Send
+  /** Hands other players' confetti to `listener` until the returned function is called. */
+  onConfetti: (listener: (message: ConfettiMessage) => void) => () => void
   devices: Device[] | null
   playbackTest: PlaybackTest | null
   /** When the song in play started, on this browser's clock (Date.now()). */

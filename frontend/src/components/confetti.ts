@@ -184,6 +184,24 @@ export function charged(power: number, colors: string[]): Preset {
   }
 }
 
+/** The winner screen opening: the biggest burst there is, a full charge and then some. */
+export function grand(colors: string[]): Preset {
+  return {
+    count: 240,
+    speed: [560, 1300],
+    angle: -90,
+    spread: 75,
+    gravity: 850,
+    drag: 1.3,
+    spin: 1.6,
+    life: [2.2, 3.4],
+    size: [14, 22],
+    shapes: [...PARTY_SHAPES, 'square'],
+    colors,
+    jitter: 20,
+  }
+}
+
 /** The winner screen: a floating card popped into pieces, with some in the popper's colour. */
 export function pop(color = '--coral'): Preset {
   return {

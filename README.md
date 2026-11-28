@@ -124,13 +124,6 @@ Something fun to do on the winner screen before the host takes everyone back to 
   When the device asks for reduced motion, there is no confetti and no growing circle.
   Once this is done, decide whether `/confetti` stays as a preview page or goes.
 
-### Cheating
-
-- **Keep the song in play out of the browser until the reveal.**
-  A song's title, artists and year show up in the browser's developer tools before the reveal, so a player can cheat.
-  The room socket should send none of it while the song is a mystery.
-  `_game_view` in `rooms.py` already leaves `card` empty until then, and `tests/test_e2e.py` checks that, so the leak is somewhere else still to be found.
-
 ### Planned deck modes
 
 Two more deck strategies are designed but not built yet.

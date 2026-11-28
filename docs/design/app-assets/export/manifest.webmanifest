@@ -18,7 +18,7 @@
   ],
   "screenshots": [
     { "src": "/screenshots/home.png", "sizes": "1688x780", "type": "image/png", "label": "Home: join a room with its code, or host a game" },
-    { "src": "/screenshots/placing.png", "sizes": "1688x780", "type": "image/png", "label": "A song plays and Robin places it on the timeline" },
+    { "src": "/screenshots/placing.png", "sizes": "1688x780", "type": "image/png", "label": "A song plays: the players place it on the timeline" },
     { "src": "/screenshots/reveal.png", "sizes": "1688x780", "type": "image/png", "label": "The reveal: the year, the cover and who got it right" }
   ]
 }

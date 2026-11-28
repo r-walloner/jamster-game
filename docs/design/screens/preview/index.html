@@ -143,7 +143,7 @@ ul{margin:0;padding-left:20px;color:#5C4F44;line-height:1.5}</style></head>
 
   <section class="item">
     <h2>Desktop, laptop first</h2>
-    <p>The same screens in a window at least 1000 × 640, on <code>system/components/desktop.css</code>. These pages are responsive: they fill the frame below, so open one on its own and resize the window to see it adapt. Representative screens only; the others follow the nearest one (Challenge and the challenger's guess follow Placing and Reveal, the other pop-ups follow the scoreboard, the sign-in error and a room that's gone follow Home).</p>
+    <p>The same screens in a window at least 1200 × 640, on <code>system/components/desktop.css</code>. These pages are responsive: they fill the frame below, so open one on its own and resize the window to see it adapt. Representative screens only; the others follow the nearest one (Challenge and the challenger's guess follow Placing and Reveal, the other pop-ups follow the scoreboard, the sign-in error and a room that's gone follow Home).</p>
     <div class="grid">
       <figure style="width:100%"><iframe src="DesktopHome.html" title="Home, desktop" style="width:100%;height:900px" loading="lazy"></iframe><figcaption><a href="DesktopHome.html">Home</a>, <a href="DesktopHome.html?state=loggedOut">logged out</a></figcaption></figure>
       <figure style="width:100%"><iframe src="DesktopLobby.html" title="Lobby, desktop" style="width:100%;height:900px" loading="lazy"></iframe><figcaption><a href="DesktopLobby.html">Lobby, host</a>, <a href="DesktopLobby.html?role=guest">guest</a></figcaption></figure>
@@ -157,7 +157,7 @@ ul{margin:0;padding-left:20px;color:#5C4F44;line-height:1.5}</style></head>
     <h2 style="margin-top: 16px">Why it looks like this</h2>
     <ul>
       <li>Same screens and words as the phone; only layout, type and spacing change. The phone (844 × 390, zoomed to fit) stays the primary design and covers everything smaller.</li>
-      <li>In-between sizes get one layout or the other, never a blend: a hard switch at <code>(min-width: 1000px) and (min-height: 640px)</code>, because the two layouts differ in structure. Each scales on its own side, the phone by zooming, the desktop by its fluid column. A narrow, tall computer window gets the phone layout zoomed to its width; only touch screens are asked to turn sideways.</li>
+      <li>In-between sizes get one layout or the other, never a blend: a hard switch at <code>(min-width: 1200px) and (min-height: 640px)</code>, because the two layouts differ in structure. Each scales on its own side, the phone by zooming, the desktop by its fluid column. A narrow, tall computer window gets the phone layout zoomed to its width; only touch screens are asked to turn sideways.</li>
       <li>Content sits in one centred column, at most 1280 px wide, with 40–56 px of paper around it. Wider screens just get more margin.</li>
       <li>Type steps up for a laptop at arm's length, with the game readable from a few metres: body 15–16 px, headlines 20–28 px, the moment sentence 36 px, years 32 px.</li>
       <li>Outside the game the layouts only relax: wider columns, more air, a bigger room code and QR in the lobby. No new content.</li>

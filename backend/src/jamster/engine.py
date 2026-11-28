@@ -54,6 +54,7 @@ class Player:
     id: str
     tokens: int
     timeline: list[Card]  # always in year order
+    won: list[str] = field(default_factory=list)  # the timeline's card ids, in the order they came
 
 
 @dataclass(slots=True)
@@ -200,7 +201,9 @@ def new_game(player_ids: list[str], deck: list[Card], rules: Rules) -> Game:
     if len(deck) < len(player_ids) + 1:
         raise RuleError("The deck is too small for this many players")
     deck = list(deck)
-    players = [Player(pid, rules.starting_tokens, [deck.pop(0)]) for pid in player_ids]
+    players = [Player(pid, rules.starting_tokens, []) for pid in player_ids]
+    for player in players:
+        _give(player, deck.pop(0))
     return Game(rules=rules, players=players, deck=deck, active=player_ids[0], card=deck.pop(0))
 
 
@@ -307,9 +310,9 @@ def apply(game: Game, action: Action) -> Game:
             _require(g.phase == "placing", "You can only buy the card before locking it in")
             _require(player == g.active, "Only the player on turn can buy the card")
             _pay(g, player, g.rules.buy_cost)
-            timeline = _player(g, player).timeline
-            g.slot = bisect_right([c.year for c in timeline], g.card.year)
-            timeline.insert(g.slot, g.card)
+            buyer = _player(g, player)
+            g.slot = bisect_right([c.year for c in buyer.timeline], g.card.year)
+            _give(buyer, g.card, g.slot)
             g.outcome = Outcome(True, player, bought=True)
             g.phase = "revealed"
     return g
@@ -339,8 +342,12 @@ def _free_slots(g: Game) -> set[int]:
     return set(range(len(_player(g, g.active).timeline) + 1)) - taken
 
 
-def _insert_in_order(timeline: list[Card], card: Card) -> None:
-    timeline.insert(bisect_right([c.year for c in timeline], card.year), card)
+def _give(player: Player, card: Card, slot: int | None = None) -> None:
+    """Put `card` into the player's timeline: at `slot`, or else where its year belongs."""
+    if slot is None:
+        slot = bisect_right([c.year for c in player.timeline], card.year)
+    player.timeline.insert(slot, card)
+    player.won.append(card.track_id)
 
 
 def _can_challenge(g: Game, player_id: str) -> bool:
@@ -393,13 +400,13 @@ def _reveal(g: Game) -> None:
     card_to: str | None = None
     correct = fits(active.timeline, g.slot, g.card.year)
     if correct:
-        active.timeline.insert(g.slot, g.card)
+        _give(active, g.card, g.slot)
         card_to = active.id
     else:
         for challenge in g.challenges:
             assert challenge.slot is not None
             if fits(active.timeline, challenge.slot, g.card.year):
-                _insert_in_order(_player(g, challenge.player).timeline, g.card)
+                _give(_player(g, challenge.player), g.card)
                 card_to = challenge.player
                 break
     g.outcome = Outcome(correct, card_to)

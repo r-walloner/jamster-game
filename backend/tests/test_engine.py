@@ -317,3 +317,20 @@ def test_apply_never_changes_its_input():
     with pytest.raises(e.RuleError):
         e.apply(g, e.Lock("a"))
     assert g == before
+
+
+def test_timelines_remember_the_order_their_cards_came_in():
+    def won(g: e.Game, player: str) -> list[int]:
+        """The years of a player's cards, in the order they came."""
+        cards = {c.track_id: c.year for p in g.players for c in p.timeline}
+        return [cards[i] for i in next(p for p in g.players if p.id == player).won]
+
+    # a places 1970 right, then b loses 1960 to a's steal, then a buys 1950.
+    g = game(1980, 1990, 1970, 1960, 1950, 2000, starting_tokens=5)
+    g = play(g, e.Place("a", 0), e.Lock("a"))
+    g = play(g, e.Reveal(), e.NextTurn(), e.Place("b", 1), e.Lock("b"), e.Buzz("a"))
+    g = challenge(g, "a", 0)
+    g = play(g, e.NextTurn(), e.Buy("a"))
+    assert years(g, "a") == [1950, 1960, 1970, 1980]
+    assert won(g, "a") == [1980, 1970, 1960, 1950]
+    assert won(g, "b") == [1990]

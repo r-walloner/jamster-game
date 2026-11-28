@@ -1134,6 +1134,7 @@ def _game_view(
                 id=p.id,
                 tokens=p.tokens,
                 timeline=[m.CardView(**_card_view(c)) for c in p.timeline],
+                won=p.won,
             )
             for p in game.players
         ],

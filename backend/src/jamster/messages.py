@@ -270,6 +270,7 @@ class GamePlayerView(BaseModel):
     id: str
     tokens: int
     timeline: list[CardView]
+    won: list[str]  # the timeline's card ids, in the order they came
 
 
 class ChallengeView(BaseModel):

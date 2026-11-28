@@ -63,6 +63,7 @@ export interface GamePlayerView {
   id: string
   tokens: number
   timeline: CardView[]
+  won: string[] // the timeline's card ids, in the order they came
 }
 
 export interface GameView {

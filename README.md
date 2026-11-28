@@ -17,6 +17,17 @@ Jamster is a private tool and cannot become a public one.
 - Controlling playback needs Spotify Premium on every account that plays music.
 - Running games live in server memory, so a restart ends them and the server must run as one process.
 
+Spotify is the only streaming service Jamster supports, and supporting others isn't possible at the moment (as of November 2026).
+Each one is blocked before playback even comes into it, because the app can't read a player's library:
+
+- **Deezer** issues no new developer apps, so there is no way to sign players in.
+  Its public API without a key still lists public playlists, but not a player's own favourites or history.
+- **YouTube Music** has no official API.
+  The unofficial `ytmusicapi` signs in only with copied browser cookies, and its OAuth login is broken; neither is acceptable for other people's accounts.
+  The official YouTube Data API gives only liked videos and playlists the player created, with no listening history, no ISRC and no release years.
+- **Apple Music** has a good library API (library songs, playlists, recent plays, with ISRCs and release dates), but its signing key needs a paid Apple Developer Program membership at 99 USD a year, which this project won't pay.
+  Its songs would also play only inside the browser tab through MusicKit JS, which the brief rejected for Spotify.
+
 [docs/project-brief.md](docs/project-brief.md) records every design decision, what was rejected and why.
 
 ## How a game works

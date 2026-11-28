@@ -1,5 +1,6 @@
 {
   "name": "jamster-frontend",
+  "description": "A music party game about the songs you actually listen to: place songs from your Spotify library on a timeline by release year.",
   "private": true,
   "version": "0.0.0",
   "type": "module",

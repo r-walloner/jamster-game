@@ -1,7 +1,7 @@
 [project]
 name = "jamster"
 version = "0.1.0"
-description = "A music timeline party game built from the players' own Spotify libraries"
+description = "A music party game about the songs you actually listen to: place songs from your Spotify library on a timeline by release year."
 requires-python = ">=3.14"
 dependencies = [
     "fastapi[standard]>=0.162.4",

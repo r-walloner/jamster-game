@@ -5,6 +5,7 @@ import type { Song } from '../../../components/types.ts'
 import { useDesktop } from '../../../components/useDesktop.ts'
 import { useScrollBar } from '../../../components/useScrollBar.ts'
 import { withSlots } from '../board.ts'
+import type { GuessTone } from '../board.ts'
 import { useWheelScrollsSideways } from '../../../components/useWheelScrollsSideways.ts'
 import './Board.css'
 
@@ -20,6 +21,8 @@ export type BoardItem =
     }
   | { kind: 'pick'; name: string; done?: boolean }
   | { kind: 'gap'; label: string; onPick: () => void }
+  /** After the reveal, a guess not on the won card: its mark on a bar in the slot it named. */
+  | { kind: 'guess'; tone: GuessTone; mark: ReactNode }
 
 interface BoardProps {
   /** Whose timeline: "Mara". */
@@ -114,6 +117,15 @@ export function Board({ owner, count, items, label }: BoardProps) {
               return <PickCard key={`pick-${item.name}`} name={item.name} done={item.done} />
             case 'gap':
               return <Gap key={`gap-${index}`} label={item.label} onClick={item.onPick} />
+            case 'guess':
+              return (
+                <span
+                  key={`guess-${index}`}
+                  className={`app-board__slot app-board__guess app-board__guess--${item.tone}`}
+                >
+                  {item.mark}
+                </span>
+              )
           }
         })}
       </div>

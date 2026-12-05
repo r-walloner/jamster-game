@@ -82,7 +82,8 @@ export function withSlots(items: BoardItem[]): GridItem[] {
   const grid: GridItem[] = []
   let slotNext = true
   for (const item of items) {
-    if (item.kind === 'gap') {
+    // A gap or a guess's bar fills a slot.
+    if (item.kind === 'gap' || item.kind === 'guess') {
       if (!slotNext) grid.push({ kind: 'slot' })
       grid.push(item)
       slotNext = false
@@ -115,11 +116,16 @@ export interface Guess {
   slot: number
 }
 
+/** How a guess turned out: right and got the card, right but the card went to someone else
+    (possible only when two cards share a year), or wrong. */
+export type GuessTone = 'right' | 'soft' | 'wrong'
+
 /**
  * The row after the reveal: the active player's timeline with the revealed card where it belongs,
- * and a ✓ or ✕ with an initial for every placement and guess. A wrong guess sits on the gap it
- * named, on the right edge of the card before it (or the left edge of the first card). The card is
- * a ghost when it left this timeline.
+ * and a ✓ or ✕ with an initial for every placement and guess. The ✓ of whoever got the card sits
+ * on the revealed card; every other guess stands on a bar in the slot it named, between the two
+ * cards it was guessed between, never on a card of its own. The card is a ghost when it left this
+ * timeline.
  */
 export function revealItems(
   /** The timeline before the reveal. */
@@ -131,27 +137,25 @@ export function revealItems(
   kept: boolean,
   /** Where the card sits: the kept slot, the winner's guess, or the first slot it fits. */
   at: number,
-  mark: (right: boolean, guess: Guess, before: boolean) => ReactNode,
+  mark: (tone: GuessTone, guess: Guess) => ReactNode,
 ): BoardItem[] {
-  const items: BoardItem[] = before.map((song) => ({ kind: 'card', song }))
-  const marks = new Map<number, ReactNode[]>()
-  const add = (index: number, node: ReactNode) => marks.set(index, [...(marks.get(index) ?? []), node])
-  for (const guess of guesses) {
-    const right = fits(before, guess.slot, revealed.year)
-    if (right && guess.id === winner) continue // marked on the card itself
-    // Index in `before`; it moves one right once the revealed card is inserted before it.
-    const left = guess.slot === 0 ? 0 : guess.slot - 1
-    add(left >= at ? left + 1 : left, mark(right, guess, guess.slot === 0))
-  }
   const winning = guesses.find((guess) => guess.id === winner)
-  items.splice(at, 0, {
+  const card: BoardItem = {
     kind: 'card',
     song: revealed,
     isNew: kept,
     ghost: !kept,
-    mark: winning ? mark(true, winning, false) : undefined,
-  })
-  return items.map((item, index) =>
-    item.kind === 'card' && marks.has(index) ? { ...item, mark: marks.get(index) } : item,
-  )
+    mark: winning ? mark('right', winning) : undefined,
+  }
+  const items: BoardItem[] = []
+  for (let i = 0; i <= before.length; i++) {
+    // Only the winner's guess shares a slot with the revealed card, and it is on the card.
+    for (const guess of guesses.filter((guess) => guess.slot === i && guess !== winning)) {
+      const tone: GuessTone = fits(before, guess.slot, revealed.year) ? 'soft' : 'wrong'
+      items.push({ kind: 'guess', tone, mark: mark(tone, guess) })
+    }
+    if (i === at) items.push(card)
+    if (i < before.length) items.push({ kind: 'card', song: before[i] })
+  }
+  return items
 }

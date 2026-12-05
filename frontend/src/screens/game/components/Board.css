@@ -51,6 +51,54 @@
   height: var(--card-h);
 }
 
+/* After the reveal, a guess not on the won card stands on a bar in the slot it named, so it is
+   never drawn on a card of its own; its mark sits on top of the bar, where the other marks are. */
+.app-board__guess {
+  position: relative;
+  display: flex;
+  justify-content: center;
+}
+
+.app-board__guess::before {
+  content: "";
+  width: 6px;
+  height: 100%;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius-pill);
+  background: var(--wrong);
+}
+
+.app-board__guess--soft::before {
+  background: var(--right-soft);
+}
+
+/* Strong enough to beat the desktop's .jm-mark--right offset below. */
+.jm-board .app-board__slot.app-board__guess .jm-mark {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+/* A pill is a little wider than the slot, and the phone's row cuts off what sticks out at its ends,
+   so the first and last slots keep their pill inside the row. */
+.jm-board .app-board__slot.app-board__guess:first-child .jm-mark {
+  left: 0;
+  transform: none;
+}
+
+.jm-board .app-board__slot.app-board__guess:last-child .jm-mark {
+  left: auto;
+  right: 0;
+  transform: none;
+}
+
+.jm-desktop .jm-board .app-board__slot.app-board__guess .jm-mark {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
 /* ---------- Desktop (styles/desktop.css): the timeline wraps instead of scrolling ---------- */
 .jm-desktop .jm-board {
   gap: 14px;
@@ -119,21 +167,6 @@
 
 .jm-desktop .jm-board .jm-mark--right {
   right: -10px;
-}
-
-/* A ✕ sits centred on the slot between two cards (the 8px gap and half the 30px slot). */
-.jm-desktop .jm-board .jm-mark--wrong {
-  right: -23px;
-}
-
-/* For the slot before the first card: mirrored, on that card's left. */
-.jm-desktop .jm-board .jm-mark.app-mark--before {
-  right: auto;
-  left: -23px;
-}
-
-.jm-desktop .jm-board .jm-mark--right.app-mark--before {
-  left: -10px;
 }
 
 /* The phone's sideways bar isn't needed: the row wraps. */

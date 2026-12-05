@@ -70,16 +70,16 @@ export function Gap({
 
 interface MarkProps {
   right: boolean
-  /** On the card's left edge: a guess for the gap before the first card. */
-  before?: boolean
+  /** Right, but the card went to someone else: a paler green. */
+  soft?: boolean
   initial: string
   /** In words: "Jonas guessed between 1975 and 1994: wrong". */
   label: string
 }
 
-/** ✓ or ✕ with an initial, on a card after the reveal. Never colour alone. */
-export function Mark({ right, before, initial, label }: MarkProps) {
-  const classes = ['jm-mark', right ? 'jm-mark--right' : 'jm-mark--wrong', before && 'app-mark--before']
+/** ✓ or ✕ with an initial, on a card or a guess's bar after the reveal. Never colour alone. */
+export function Mark({ right, soft, initial, label }: MarkProps) {
+  const classes = ['jm-mark', right ? 'jm-mark--right' : 'jm-mark--wrong', soft && 'app-mark--soft']
   return (
     <span
       className={classes.filter(Boolean).join(' ')}

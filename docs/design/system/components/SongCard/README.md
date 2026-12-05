@@ -13,7 +13,7 @@ The cards on a board: a revealed song (year, title, artist), the yellow pick car
 - `.jm-card--new`: the card just won, in `turn-tint` with `shadow-sticker-lg`.
 - `.jm-card--ghost`: the revealed card shown where it belongs on a timeline it didn't join (stolen, or thrown away): 60% opacity, dashed outline.
 - `.jm-gap`: a button between cards, 36px wide, dashed `slot-dash` with a + icon; solid ink on `turn-tint` when hovered or chosen (`aria-pressed="true"`). Its tap area reaches past the dashes. It's the only way to place a pick. Label it "Put it here: between 1994 and 2008".
-- `.jm-mark--right` / `--wrong`: 24px pills after the reveal, 13px above the card tops. ✓ + initial on `right` sits at the won card's top-right corner; ✕ + initial on `wrong` sits centred over the gap that was guessed (put it inside the card to the gap's left). Add `.jm-mark--before` for the gap before the first card: the mark moves to that card's left edge.
+- `.jm-mark--right` / `--wrong`: 24px pills after the reveal, 13px above the card tops. ✓ + initial on `right` sits at the won card's top-right corner; ✕ + initial on `wrong` sits centred over the gap that was guessed (put it inside the card to the gap's left). Add `.jm-mark--before` for the gap before the first card: the mark moves to that card's left edge. The app draws it differently: every guess but the winner's ✓ stands on a slim bar in the slot it named, with its mark centred on top, so a mark is never on a card that wasn't part of the turn; a guess that was right but lost the card (two cards of the same year) is a paler green.
 
 ## Rules
 

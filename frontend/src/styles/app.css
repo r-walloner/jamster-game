@@ -337,16 +337,14 @@ a.app-btn--danger {
   gap: 4px;
 }
 
-/* A mark for the gap before the first card: on that card's left edge. */
-.jm-mark.app-mark--before {
-  right: auto;
-  left: -5px;
-  transform: translateX(-50%);
+/* Right, but the card went to someone else (two cards of the same year): a paler green than the
+   winner's ✓. */
+:root {
+  --right-soft: color-mix(in srgb, var(--right) 45%, var(--label));
 }
 
-.jm-mark--right.app-mark--before {
-  left: -8px;
-  transform: none;
+.jm-mark.app-mark--soft {
+  background: var(--right-soft);
 }
 
 /* The revealed card shown where it belongs on a timeline it did not join. */

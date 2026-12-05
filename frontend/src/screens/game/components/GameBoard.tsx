@@ -95,15 +95,19 @@ function reveal(turn: Turn, tools: RoomTools): BoardContent {
   const result = revealOutcome(game, cards, tools.name)
   if (!result) return { items: pickingItems(cards, []), count: count(turn, tools) }
   const { revealed, kept, winner, before, guesses, at } = result
-  const items = revealItems(before, revealed, guesses, winner, kept, at, (right, guess, edge) => (
-    <Mark
-      key={guess.id}
-      right={right}
-      before={edge}
-      initial={guess.name.charAt(0).toUpperCase()}
-      label={`${guess.name} ${guess.id === game.active ? 'placed it' : 'guessed'} ${slotRangeShort(before, guess.slot)}: ${right ? 'right' : 'wrong'}`}
-    />
-  ))
+  const items = revealItems(before, revealed, guesses, winner, kept, at, (tone, guess) => {
+    const verdict =
+      tone === 'wrong' ? 'wrong' : tone === 'soft' ? `right, but ${who} keeps the card` : 'right'
+    return (
+      <Mark
+        key={guess.id}
+        right={tone !== 'wrong'}
+        soft={tone === 'soft'}
+        initial={guess.name.charAt(0).toUpperCase()}
+        label={`${guess.name} ${guess.id === game.active ? 'placed it' : 'guessed'} ${slotRangeShort(before, guess.slot)}: ${verdict}`}
+      />
+    )
+  })
   return {
     items,
     count: count(turn, tools, active.timeline.length),

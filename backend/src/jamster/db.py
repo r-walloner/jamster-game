@@ -73,7 +73,9 @@ CREATE TABLE IF NOT EXISTS artist_signals (
 CREATE TABLE IF NOT EXISTS years (
     track_id TEXT PRIMARY KEY,
     year INTEGER NOT NULL,
-    source TEXT NOT NULL                         -- musicbrainz | spotify | manual | classic
+    source TEXT NOT NULL                         -- musicbrainz | spotify | manual; older
+                                                 -- databases also hold classic, from a
+                                                 -- since dropped list of well-known songs
 );
 
 -- When each player last heard a song played in a game. The opening cards dealt onto the
@@ -84,14 +86,6 @@ CREATE TABLE IF NOT EXISTS heard (
     at TEXT NOT NULL,                            -- UTC ISO time, the latest one
     PRIMARY KEY (player_id, track_id)
 ) WITHOUT ROWID;
-
--- The songs of classics.json that have a Spotify track, copied from the list at startup.
-CREATE TABLE IF NOT EXISTS classics (
-    key TEXT PRIMARY KEY,                        -- see classics.key
-    track_id TEXT REFERENCES tracks(id),
-    year INTEGER NOT NULL,                       -- the list's year
-    checked_at TEXT NOT NULL                     -- UTC ISO time it was copied from the list
-);
 """
 
 
@@ -491,35 +485,3 @@ def mark_heard(
 def last_heard(conn: sqlite3.Connection, player_id: str) -> dict[str, str]:
     """track id -> the UTC ISO time the player last heard it in a game."""
     return dict(conn.execute("SELECT track_id, at FROM heard WHERE player_id = ?", (player_id,)))
-
-
-# --- classics --------------------------------------------------------------------------------
-
-
-def replace_classics(
-    conn: sqlite3.Connection, found: Sequence[tuple[str, Track, int]], stored_at: str
-) -> None:
-    """Make the classics these (key, track, list year); each track gets the list's year,
-    unless that was set by hand."""
-    with conn:
-        conn.execute("DELETE FROM classics")
-        _upsert_tracks(conn, (track for _, track, _ in found))
-        conn.executemany(
-            "INSERT INTO classics (key, track_id, year, checked_at) VALUES (?, ?, ?, ?)",
-            ((key, track.id, year, stored_at) for key, track, year in found),
-        )
-        conn.executemany(
-            "INSERT INTO years (track_id, year, source) VALUES (?, ?, 'classic')"
-            " ON CONFLICT (track_id) DO UPDATE SET year = excluded.year, source = 'classic'"
-            " WHERE years.source != 'manual'",
-            ((track.id, year) for _, track, year in found),
-        )
-
-
-def found_classics(conn: sqlite3.Connection) -> list[tuple[Track, int]]:
-    """The classics found on Spotify, with the list's year."""
-    rows = conn.execute(
-        f"SELECT {_TRACK_COLUMNS}, c.year FROM classics c JOIN tracks t ON t.id = c.track_id"
-        " ORDER BY c.key"
-    )
-    return [(_track(row[:-1]), row[-1]) for row in rows]

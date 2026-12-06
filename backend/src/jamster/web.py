@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from starlette.middleware.sessions import SessionMiddleware
 from starlette.websockets import WebSocketState
 
-from . import classics, db, years
+from . import db, years
 from .config import Settings
 from .importer import Importer
 from .messages import Name
@@ -60,8 +60,6 @@ def create_app(
             )
             app.state.rooms = Rooms(app.state.services)
             importer.listeners.append(app.state.rooms.on_library_change)
-            if settings.classics_file:
-                classics.sync(conn, settings.classics_file)
             log.info("Jamster started, data in %s", settings.data_dir.resolve())
             yield
             app.state.rooms.close()

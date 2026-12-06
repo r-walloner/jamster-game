@@ -5,7 +5,6 @@ from jamster.curation import (
     DEFAULT,
     STRATEGIES,
     Balanced,
-    Classic,
     Pool,
     ShowAndTell,
     TasteProfile,
@@ -56,11 +55,8 @@ def pool(
     profiles: list[TasteProfile],
     tracks: Iterable[Track],
     years: Mapping[str, int] | None = None,
-    classics: Iterable[Classic] = (),
 ) -> Pool:
-    classics = list(classics)
-    catalog = {t.id: t for t in tracks} | {c.track.id: c.track for c in classics}
-    return Pool(profiles, catalog, years or {}, classics, this_year=2026)
+    return Pool(profiles, {t.id: t for t in tracks}, years or {}, this_year=2026)
 
 
 # --- songs -----------------------------------------------------------------------------------
@@ -93,17 +89,12 @@ def test_merging_joins_releases_of_one_song_but_not_other_versions():
     assert songs["isrc2"].year == 1989, "the earliest year of a merged song"
 
 
-def test_a_cached_year_beats_spotifys_and_a_listed_year_beats_both():
+def test_a_cached_year_beats_spotifys():
     tracks = [track("a", year=2010), track("b", name="a", year=2005), track("c", year=2001)]
-    classic = Classic(track("list", name="c", year=2012), 1971)
-    songs = {s.track.id: s for s in merge(pool([], tracks, {"a": 1984}, [classic]))}
+    songs = {s.track.id: s for s in merge(pool([], tracks, {"a": 1984}))}
 
     assert (songs["a"].year, songs["a"].year_source) == (1984, "cached")
-    assert (songs["list"].year, songs["list"].year_source, songs["list"].classic) == (
-        1971,
-        "list",
-        True,
-    )
+    assert (songs["c"].year, songs["c"].year_source) == (2001, "spotify")
 
 
 # --- familiarity -----------------------------------------------------------------------------
@@ -218,35 +209,12 @@ def test_any_release_heard_by_any_player_rests_the_song():
 # --- strategies ------------------------------------------------------------------------------
 
 
-def classics(n: int, decade: int) -> list[Classic]:
-    return [
-        Classic(
-            track(f"c{decade}-{i}", artist=f"c{decade}-{i}", year=decade + i % 10), decade + i % 10
-        )
-        for i in range(n)
-    ]
-
-
-def test_balanced_mixes_in_classics_where_the_libraries_leave_decades_thin():
-    recent = [track(f"new{n}", artist=f"n{n}", year=2020 + n % 6) for n in range(200)]
-    p = pool(
-        [profile("ann", [t.id for t in recent])],
-        recent,
-        classics=classics(20, 1960) + classics(20, 1980) + classics(20, 2020),
-    )
-    picked = Balanced().curate(p, 50, random.Random(3))
-
-    classic = [c for c in picked if c.why.reason == "classic"]
-    assert len(classic) == 5 and len(picked) == 50
-    assert all(c.why.year < 2000 for c in classic), "the 2020s are full already"
-    assert all(c.known_by == () and c.why.year_source == "list" for c in classic)
-
-
-def test_balanced_tops_up_with_classics_when_the_libraries_run_short():
+def test_every_strategy_deals_a_short_deck_when_the_libraries_run_short():
     mine = [track(f"t{n}", artist=f"a{n}", year=1990 + n) for n in range(5)]
-    p = pool([profile("ann", [t.id for t in mine])], mine, classics=classics(30, 1970))
-    picked = Balanced().curate(p, 20, random.Random(0))
-    assert [c.why.reason for c in picked].count("classic") == 15
+    p = pool([profile("ann", [t.id for t in mine])], mine)
+    for strategy in STRATEGIES.values():
+        picked = strategy.curate(p, 20, random.Random(0))
+        assert sorted(c.track_id for c in picked) == [t.id for t in mine], strategy.key
 
 
 def test_balanced_prefers_songs_more_players_know_and_keeps_a_few_signature_songs():
@@ -260,7 +228,7 @@ def test_balanced_prefers_songs_more_players_know_and_keeps_a_few_signature_song
         ],
         shared + anns,
     )
-    picked = Balanced(classics_share=0, signature_share=0.2).curate(p, 20, random.Random(0))
+    picked = Balanced(signature_share=0.2).curate(p, 20, random.Random(0))
 
     core = [c for c in picked if c.why.reason == "core"]
     signature = [c for c in picked if c.why.reason == "signature"]

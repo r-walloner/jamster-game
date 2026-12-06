@@ -46,7 +46,7 @@ def test_the_command_writes_a_markdown_report_and_json_lines_and_prints_where(
     deck, *songs = [json.loads(line) for line in jsonl.read_text().splitlines()]
     assert deck["type"] == "deck" and deck["parameters"]["weights.saved"] == 0.5
     assert len(songs) == 20 and all(s["strategy"] == strategy for s in songs)
-    assert all(s["knowers"] or s["reason"] == "classic" for s in songs)
+    assert all(s["knowers"] for s in songs)
 
 
 def test_without_out_the_files_go_to_data_curation(

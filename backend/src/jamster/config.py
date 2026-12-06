@@ -23,8 +23,6 @@ class Settings(BaseSettings):
     base_url: str | None = None
     data_dir: Path = Path("data")
     musicbrainz_contact: str = ""  # URL or email sent in the MusicBrainz User-Agent
-    # The well-known songs Balanced mixes in; None searches for none.
-    classics_file: Path | None = Path(__file__).with_name("classics.json")
 
     # Logging, see logs.py. INFO tells each game move by move; DEBUG adds every outside call.
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR"] = "INFO"

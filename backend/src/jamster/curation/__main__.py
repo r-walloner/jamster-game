@@ -24,10 +24,10 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
-from .. import classics, db
+from .. import db
 from ..deck import entries_of, load_pool
 from ..models import Signal
-from . import DEFAULT, STRATEGIES, Classic, CurationStrategy, Pool, TasteProfile
+from . import DEFAULT, STRATEGIES, CurationStrategy, Pool, TasteProfile
 from .report import deck_lines, markdown, parameters
 
 
@@ -87,7 +87,7 @@ def build_pool(args: argparse.Namespace, notes: list[str]) -> Pool:
         players = chosen
     if not players:
         raise SystemExit("no player in this database has songs in a picked source")
-    pool = load_pool(conn, [p.id for p in players], with_classics=False)
+    pool = load_pool(conn, [p.id for p in players])
     conn.close()
 
     if args.split:
@@ -99,22 +99,6 @@ def build_pool(args: argparse.Namespace, notes: list[str]) -> Pool:
             f"The players are made up: {pool.profiles[0].name.split('/')[0]}'s library split "
             f"{args.split} ways, {args.overlap:.0%} of the songs shared by two."
         )
-    if args.classics:
-        # Straight from the list rather than the database, which has them only once the
-        # server has started with this list.
-        listed = classics.load(Path(args.classics))
-        found = [Classic(e.track, e.year) for e in listed if e.track]
-        waiting = [Classic(classics.placeholder(e), e.year) for e in listed if not e.looked_up]
-        pool = dataclasses.replace(
-            pool,
-            catalog={**pool.catalog, **{c.track.id: c.track for c in found + waiting}},
-            classics=found + waiting,
-        )
-        if waiting:
-            notes.append(
-                f"{len(waiting)} classics are not looked up on Spotify yet and stand in "
-                "unmatched; `python -m jamster.classics` looks them up."
-            )
     return pool
 
 
@@ -143,11 +127,6 @@ def main(argv: Sequence[str] | None = None) -> None:
     )
     parser.add_argument("--split", type=int, help="make up this many players from one library")
     parser.add_argument("--overlap", type=float, default=0.2, help="with --split; default: 0.2")
-    parser.add_argument(
-        "--classics",
-        default=str(classics.DEFAULT_FILE),
-        help="the classics list; '' for no classics; default: %(default)s",
-    )
     parser.add_argument(
         "--out",
         metavar="PATH",

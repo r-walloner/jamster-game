@@ -30,21 +30,12 @@ class TasteProfile:
 
 
 @dataclass(frozen=True, slots=True)
-class Classic:
-    """A song from the classics list, matched to a Spotify track, with the list's year."""
-
-    track: Track
-    year: int
-
-
-@dataclass(frozen=True, slots=True)
 class Pool:
     """What a strategy may choose from."""
 
     profiles: Sequence[TasteProfile]
-    catalog: Mapping[str, Track]  # every track in some profile, plus the classics' tracks
+    catalog: Mapping[str, Track]  # every track in some profile
     years: Mapping[str, int]  # track id -> year, as far as the database knows it already
-    classics: Sequence[Classic] = ()
     this_year: int | None = None  # songs from later years are left out
 
 
@@ -72,5 +63,5 @@ class CurationStrategy(ABC):
 
     @abstractmethod
     def scores(self) -> dict[str, str]:
-        """Per reason (core, signature, wildcard, classic): which songs qualify and what the
+        """Per reason (core, signature, wildcard): which songs qualify and what the
         score means, for the people reading a deck report."""

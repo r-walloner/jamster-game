@@ -18,16 +18,6 @@ Remove an item once it is done.
   - The lookup in `years.py` uses the shared HTTP client's 15-second timeout (`web.py`); give it a timeout of a few seconds of its own, after which Spotify's year is used, as for any failed lookup.
   - A 200 whose body isn't the expected JSON raises in `_lookup` (`resp.json()["recordings"]`) instead of counting as a failed lookup.
   - `_advance_later` in `rooms.py` catches only `RoomError` and `RuleError`, so any other error in the draw silently stops the automatic next turn, and the countdown sits at 0 until the host taps Next song.
-- **Only songs from the players' libraries.**
-  The deck is built from the players' own songs, which is the point of the game, and the strategies work without filling in classics.
-  Drop the classics list:
-  - `classics.py`, `classics.json` and `tests/test_classics.py`;
-  - the `classics` table, the `classic` year source and `found_classics`/`replace_classics` in `db.py`, and the startup sync in `web.py`;
-  - `JAMSTER_CLASSICS_FILE` (`config.py`, `.env.example`, the Configuration table in `README.md`);
-  - Balanced's classics share and top-up (`curation/balanced.py`), `classic` on songs and pools (`curation/songs.py`, `deck.py`), the `classic` reason of a `Why` (`models.py`), and the classics in the report and the curation command;
-  - the docs: the Balanced row and the Classics bullet under Deck strategies, the Classics decision in `docs/project-brief.md`, and the classics line in `CLAUDE.md`.
-
-  The schema changes, so the database file must be deleted.
 
 ## Small fixes and polish
 

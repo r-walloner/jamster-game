@@ -66,8 +66,7 @@ class Song:
     track_ids: tuple[str, ...]
     artist_ids: frozenset[str]  # every credited artist of every track
     year: int
-    year_source: str  # list | cached | spotify
-    classic: bool  # on the classics list
+    year_source: str  # cached | spotify
 
     @property
     def main_artist(self) -> str | None:
@@ -104,17 +103,14 @@ def merge(pool: Pool) -> list[Song]:
     for t in ids:
         groups.setdefault(root(t), []).append(t)
 
-    listed = {c.track.id: c.year for c in pool.classics}
     latest = pool.this_year or 9999
     songs: list[Song] = []
     sources = {
-        "list": lambda t: listed.get(t),
         "cached": lambda t: pool.years.get(t),
         "spotify": lambda t: year_of(pool.catalog[t].release_date),
     }
     for members in groups.values():
-        # An earlier source beats any year from a later one: the classics list is checked by
-        # hand, a cached year came from MusicBrainz, and Spotify's is often a remaster's.
+        # A cached year, from MusicBrainz, beats any of Spotify's, which is often a remaster's.
         # Within a source, the earliest year wins.
         best: tuple[str, int, str] | None = None
         for source, year_for in sources.items():
@@ -136,7 +132,6 @@ def merge(pool: Pool) -> list[Song]:
                 artist_ids=frozenset(a.id for t in members for a in pool.catalog[t].artists),
                 year=year,
                 year_source=source,
-                classic=any(t in listed for t in members),
             )
         )
     songs.sort(key=lambda s: s.track.id)

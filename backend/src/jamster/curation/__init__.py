@@ -11,7 +11,7 @@ Spotify's developer policy forbids feeding Spotify data into an ML model or an L
 """
 
 from .balanced import Balanced
-from .base import Candidate, Classic, CurationStrategy, Pool, TasteProfile
+from .base import Candidate, CurationStrategy, Pool, TasteProfile
 from .show_and_tell import ShowAndTell
 from .songs import Weights
 from .wildcards import Wildcards
@@ -26,7 +26,6 @@ __all__ = [
     "STRATEGIES",
     "Balanced",
     "Candidate",
-    "Classic",
     "CurationStrategy",
     "Pool",
     "ShowAndTell",

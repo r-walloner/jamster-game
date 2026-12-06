@@ -94,8 +94,7 @@ def markdown(
         out.append(f"| {_cell(p.name)} | {len(p.tracks)} | {tops} | {len(p.artists)} |")
     out += [
         "",
-        f"{len(pool.catalog)} tracks merge into {len(knowledge.songs)} songs with a year; "
-        f"{len(pool.classics)} classics.",
+        f"{len(pool.catalog)} tracks merge into {len(knowledge.songs)} songs with a year.",
     ]
 
     out += ["", "## How the deck was picked", ""]
@@ -108,9 +107,8 @@ def markdown(
     out += [
         "- **#**: the order the strategy picked the songs in.",
         "- **Year**, **From**: the year the strategy went by, and where it came from: `cached`"
-        " (MusicBrainz, from an earlier game), `spotify` (the album's date, sometimes a"
-        " remaster's) or `list` (the classics list). A card's year can still change when it"
-        " is drawn and looked up.",
+        " (MusicBrainz, from an earlier game) or `spotify` (the album's date, sometimes a"
+        " remaster's). A card's year can still change when it is drawn and looked up.",
         "- **Owner**: the library that brought the song in.",
         "- **Reason** and **Score**: why the song qualified, and what the strategy ranked it"
         " by"

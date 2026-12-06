@@ -44,12 +44,12 @@ class Why:
     changed after, so a deck can be explained after the game."""
 
     strategy: str  # the strategy's key
-    reason: str  # core | signature | wildcard | classic
+    reason: str  # core | signature | wildcard
     owner: str | None  # the name of the library that brought the song in
     score: float  # the strategy's own score; its meaning depends on the strategy
     pick: int  # 1-based position in the order the strategy picked
     year: int  # the year curation went by, which may still change when the card is drawn
-    year_source: str  # cached | spotify | list
+    year_source: str  # cached | spotify
     merged: int  # how many Spotify tracks were merged into this song
     knowers: tuple[Knower, ...]  # every player with any familiarity, best first
     heard: float | None = None  # days since a player in the game last heard it; None: never
@@ -60,8 +60,6 @@ class Why:
         if self.heard is not None:
             days = int(self.heard)
             head += ", heard today" if days < 1 else f", heard {days} day{'s' * (days > 1)} ago"
-        if self.reason == "classic" and not self.knowers:
-            return f"{head}, from the classics list"
         known = ", ".join(
             f"{k.name} {k.familiarity:.2f} ({', '.join(k.evidence)})" for k in self.knowers[:3]
         )
@@ -97,7 +95,7 @@ class Card:
     name: str
     artists: tuple[str, ...]
     year: int
-    year_source: str  # musicbrainz | spotify | manual | classic
+    year_source: str  # musicbrainz | spotify | manual; classic in older databases
     image_url: str | None
     known_by: tuple[str, ...]  # display names of the players with a signal for this track
     duration_ms: int

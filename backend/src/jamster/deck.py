@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import db
-from .curation import STRATEGIES, Classic, CurationStrategy, Pool, TasteProfile
+from .curation import STRATEGIES, CurationStrategy, Pool, TasteProfile
 from .curation.report import deck_lines, markdown
 from .models import Card, Track, Why
 from .years import YearResolver
@@ -51,23 +51,18 @@ def load_pool(
     conn: sqlite3.Connection,
     player_ids: Sequence[str],
     *,
-    with_classics: bool = True,
     now: datetime.datetime | None = None,
 ) -> Pool:
     """Everything a strategy chooses from: the players' libraries and when they last heard
-    which songs, the classics found on Spotify, and the years the database knows already.
+    which songs, and the years the database knows already.
     Nothing is looked up. `now` is a UTC time, the current one by default."""
     now = now or datetime.datetime.now(datetime.UTC)
     profiles = [p for p in (load_profile(conn, pid, now) for pid in player_ids) if p]
     catalog = db.tracks_known_to(conn, [p.player_id for p in profiles]) if profiles else {}
-    found = db.found_classics(conn) if with_classics else []
-    classics = [Classic(track, year) for track, year in found]
-    catalog |= {c.track.id: c.track for c in classics}
     return Pool(
         profiles=profiles,
         catalog=catalog,
         years=db.years_of(conn, catalog),
-        classics=classics,
         this_year=now.year,
     )
 

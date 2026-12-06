@@ -76,6 +76,15 @@ CREATE TABLE IF NOT EXISTS years (
     source TEXT NOT NULL                         -- musicbrainz | spotify | manual | classic
 );
 
+-- When each player last heard a song played in a game. The opening cards dealt onto the
+-- timelines don't count.
+CREATE TABLE IF NOT EXISTS heard (
+    player_id TEXT NOT NULL REFERENCES players(id) ON DELETE CASCADE,
+    track_id TEXT NOT NULL,
+    at TEXT NOT NULL,                            -- UTC ISO time, the latest one
+    PRIMARY KEY (player_id, track_id)
+) WITHOUT ROWID;
+
 -- The songs of classics.json that have a Spotify track, copied from the list at startup.
 CREATE TABLE IF NOT EXISTS classics (
     key TEXT PRIMARY KEY,                        -- see classics.key
@@ -461,6 +470,27 @@ def put_year(conn: sqlite3.Connection, track_id: str, year: int, source: str) ->
             " WHERE years.source != 'manual'",
             (track_id, year, source),
         )
+
+
+# --- heard songs -----------------------------------------------------------------------------
+
+
+def mark_heard(
+    conn: sqlite3.Connection, player_ids: Iterable[str], track_ids: Iterable[str], at: str
+) -> None:
+    """Remember that these players heard these tracks in a game at `at`, a UTC ISO time."""
+    tracks = list(track_ids)
+    with conn:
+        conn.executemany(
+            "INSERT INTO heard (player_id, track_id, at) VALUES (?, ?, ?)"
+            " ON CONFLICT (player_id, track_id) DO UPDATE SET at = excluded.at",
+            ((player_id, track_id, at) for player_id in player_ids for track_id in tracks),
+        )
+
+
+def last_heard(conn: sqlite3.Connection, player_id: str) -> dict[str, str]:
+    """track id -> the UTC ISO time the player last heard it in a game."""
+    return dict(conn.execute("SELECT track_id, at FROM heard WHERE player_id = ?", (player_id,)))
 
 
 # --- classics --------------------------------------------------------------------------------

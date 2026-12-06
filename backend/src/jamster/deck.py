@@ -28,24 +28,37 @@ class Entry:
     why: Why | None = None
 
 
-def load_profile(conn: sqlite3.Connection, player_id: str) -> TasteProfile | None:
+def load_profile(
+    conn: sqlite3.Connection, player_id: str, now: datetime.datetime
+) -> TasteProfile | None:
     player = db.get_player(conn, player_id)
     if player is None:
         return None
+    heard = {
+        track_id: (now - datetime.datetime.fromisoformat(at)) / datetime.timedelta(days=1)
+        for track_id, at in db.last_heard(conn, player_id).items()
+    }
     return TasteProfile(
         player_id=player.id,
         name=player.name,
         tracks=db.track_signals(conn, player_id),
         artists=db.artist_signals(conn, player_id),
+        heard=heard,
     )
 
 
 def load_pool(
-    conn: sqlite3.Connection, player_ids: Sequence[str], *, with_classics: bool = True
+    conn: sqlite3.Connection,
+    player_ids: Sequence[str],
+    *,
+    with_classics: bool = True,
+    now: datetime.datetime | None = None,
 ) -> Pool:
-    """Everything a strategy chooses from: the players' libraries, the classics found on
-    Spotify, and the years the database knows already. Nothing is looked up."""
-    profiles = [p for p in (load_profile(conn, pid) for pid in player_ids) if p]
+    """Everything a strategy chooses from: the players' libraries and when they last heard
+    which songs, the classics found on Spotify, and the years the database knows already.
+    Nothing is looked up. `now` is a UTC time, the current one by default."""
+    now = now or datetime.datetime.now(datetime.UTC)
+    profiles = [p for p in (load_profile(conn, pid, now) for pid in player_ids) if p]
     catalog = db.tracks_known_to(conn, [p.player_id for p in profiles]) if profiles else {}
     found = db.found_classics(conn) if with_classics else []
     classics = [Classic(track, year) for track, year in found]
@@ -55,7 +68,7 @@ def load_pool(
         catalog=catalog,
         years=db.years_of(conn, catalog),
         classics=classics,
-        this_year=datetime.date.today().year,
+        this_year=now.year,
     )
 
 

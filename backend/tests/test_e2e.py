@@ -665,6 +665,55 @@ def test_years_are_looked_up_only_when_a_card_is_drawn(
         assert len(fake.lookups) == 3, "still only the cards that were drawn"
 
 
+def test_songs_that_played_rest_in_the_next_deck(
+    client: TestClient, fake: FakeSpotify, tmp_path: Path
+):
+    alice = Browser(client)
+    alice.login("alice")
+    assert alice.pick(liked=True)["status"] == "done"
+    code = alice.request("POST", "/api/rooms").json()["code"]
+    conn = client.app.state.services.conn  # type: ignore[attr-defined]
+
+    def playing() -> str:
+        return fake.plays[-1].uri.rsplit(":", 1)[1]
+
+    with alice.socket(code) as a:
+        a.send_json(settings(deck_size=10))
+        a.send_json({"type": "start_game"})
+        game = until(a, state_where(lambda r: r["game"] is not None))["room"]["game"]
+        (dealt,) = game["players"][0]["timeline"]
+        first = playing()
+        assert set(db.last_heard(conn, "alice")) == {first}, "the dealt card doesn't count"
+
+        year = year_of(fake.plays[-1].uri)
+        a.send_json({"type": "place", "slot": right_slot(game, game["active"], year)})
+        a.send_json({"type": "lock"})
+        until(a, state_where(lambda r: r["game"]["phase"] == "revealed"))
+        a.send_json({"type": "next_turn"})
+        until(
+            a,
+            state_where(
+                lambda r: r["game"]["turn_number"] == 2 and r["playback"]["status"] == "playing"
+            ),
+        )
+        second = playing()
+        heard = db.last_heard(conn, "alice")
+        assert set(heard) == {first, second} and dealt["id"] not in heard
+
+        # A deck one song short of Alice's library takes every fresh song, then the longest
+        # rested.
+        size = db.count_tracks(conn, "alice") - 1
+        a.send_json({"type": "end_game"})
+        a.send_json(settings(deck_size=size))
+        a.send_json({"type": "start_game"})
+        until(a, state_where(lambda r: r["game"] is not None and r["game"]["turn_number"] == 1))
+
+    (folder,) = (tmp_path / "rooms").glob(f"*-{code}")
+    songs = [json.loads(line) for line in (folder / "deck-2.jsonl").read_text().splitlines()[1:]]
+    rested = [song["track_id"] for song in songs if song["heard_days_ago"] is not None]
+    assert len(songs) == size and rested == [first]
+
+
 def test_each_room_keeps_its_log_and_its_decks_in_a_folder_of_its_own(
     client: TestClient, tmp_path: Path, caplog: pytest.LogCaptureFixture
 ):

@@ -15,6 +15,7 @@ from ..models import Knower, Track, Why
 from .base import Candidate, Pool, TasteProfile
 
 EARLIEST = 1900  # dates before this are placeholders
+REST_DAYS = 7  # a song a player in the game heard this recently waits, unless songs run out
 
 # --- songs -----------------------------------------------------------------------------------
 
@@ -255,6 +256,7 @@ class Knowledge:
     evidence: list[list[tuple[str, ...]]]
     direct: list[list[bool]]  # [player][song]: the song is in the player's library
     depths: list[Counter[str]]
+    heard: list[float | None]  # [song]: days since any player last heard any of its tracks
 
     @classmethod
     def of(cls, pool: Pool, weights: Weights) -> Knowledge:
@@ -267,11 +269,23 @@ class Knowledge:
             evidence.append([p[1] for p in pairs])
             direct.append([any(t in profile.tracks for t in s.track_ids) for s in songs])
             depths.append(depth)
-        return cls(songs, pool.profiles, scores, evidence, direct, depths)
+        heard = [
+            min(
+                (p.heard[t] for p in pool.profiles for t in s.track_ids if t in p.heard),
+                default=None,
+            )
+            for s in songs
+        ]
+        return cls(songs, pool.profiles, scores, evidence, direct, depths, heard)
 
     def libraries(self) -> list[int]:
         """The players with at least one song."""
         return [p for p in range(len(self.profiles)) if any(self.direct[p])]
+
+    def resting(self, i: int) -> bool:
+        """A player in the game heard the song less than REST_DAYS days ago."""
+        heard = self.heard[i]
+        return heard is not None and heard < REST_DAYS
 
     def owners(self, i: int) -> list[int]:
         return [p for p in range(len(self.profiles)) if self.direct[p][i]]
@@ -393,6 +407,7 @@ class Selection:
             year_source=song.year_source,
             merged=len(song.track_ids),
             knowers=k.knowers(i),
+            heard=k.heard[i],
         )
         known_by = tuple(k.profiles[p].player_id for p in owners)
         self.picked.append(Candidate(song.track.id, known_by, why))
@@ -402,7 +417,25 @@ def cap_of(share: float, size: int) -> int:
     return max(1, math.ceil(share * size))
 
 
-def fill(selection: Selection, rankings: Sequence[Ranking], n: int, reason: str) -> int:
+def fill(
+    selection: Selection, rankings: Sequence[Ranking], n: int, reason: str, *, rested: bool = True
+) -> int:
+    """Take up to `n` songs, the libraries taking turns, first among the songs nobody in the
+    game heard in the last REST_DAYS days. Only when no library has one left do the resting
+    songs come in, the ones heard longest ago first; `rested=False` leaves them out, for a
+    caller that fills up from other rankings afterwards. Returns how many it took."""
+    k = selection.knowledge
+    fresh = [(p, [x for x in ranked if not k.resting(x[0])]) for p, ranked in rankings]
+    took = _take_turns(selection, fresh, n, reason)
+    if took < n and rested:
+        resting = [(p, [x for x in ranked if k.resting(x[0])]) for p, ranked in rankings]
+        for _, ranked in resting:
+            ranked.sort(key=lambda x: -(k.heard[x[0]] or 0))  # stable: ties keep the ranking
+        took += _take_turns(selection, resting, n - took, reason)
+    return took
+
+
+def _take_turns(selection: Selection, rankings: Sequence[Ranking], n: int, reason: str) -> int:
     """Take up to `n` songs, the libraries taking turns. On its turn a library takes its best
     song that keeps the year quotas and the artist cap; failing that, its best song that keeps
     the cap; failing that, its best song. So every library gets an equal share as long as it
@@ -456,6 +489,8 @@ def common_rules(
         "every library gets an equal share while it has songs.",
         f"**Artist limit.** At most {cap_of(artist_cap, size)} songs "
         f"({artist_cap * 100:g} % of the deck) by one main artist, unless the songs run out.",
+        f"**Rest.** A song any player in the game heard in the last {REST_DAYS} days waits "
+        "until no library has another song left; then the ones heard longest ago come first.",
         f"**Noise.** Every score gets up to ±{jitter:g} of random noise before the ranking, "
         "so the same group gets a different deck each game.",
     ]

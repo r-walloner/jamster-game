@@ -11,7 +11,7 @@ Spotify's developer policy forbids feeding Spotify data into an ML model or an L
 import random
 from abc import ABC, abstractmethod
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import ClassVar
 
 from ..models import Signal, Track, Why
@@ -25,6 +25,8 @@ class TasteProfile:
     name: str
     tracks: Mapping[str, tuple[Signal, ...]]  # track id -> signals
     artists: Mapping[str, tuple[Signal, ...]]  # artist id -> top-artist signals (value: rank)
+    # track id -> days since the player last heard it in a game; days, so strategies need no clock
+    heard: Mapping[str, float] = field(default_factory=lambda: {})
 
 
 @dataclass(frozen=True, slots=True)

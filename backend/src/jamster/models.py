@@ -52,10 +52,14 @@ class Why:
     year_source: str  # cached | spotify | list
     merged: int  # how many Spotify tracks were merged into this song
     knowers: tuple[Knower, ...]  # every player with any familiarity, best first
+    heard: float | None = None  # days since a player in the game last heard it; None: never
 
     def short(self) -> str:
         """One line for the game log, logged while the card is in play, so without its year."""
         head = f"{self.strategy} {self.reason}"
+        if self.heard is not None:
+            days = int(self.heard)
+            head += ", heard today" if days < 1 else f", heard {days} day{'s' * (days > 1)} ago"
         if self.reason == "classic" and not self.knowers:
             return f"{head}, from the classics list"
         known = ", ".join(
@@ -82,6 +86,7 @@ class Why:
                 }
                 for k in self.knowers
             ],
+            "heard_days_ago": None if self.heard is None else round(self.heard, 1),
         }
 
 

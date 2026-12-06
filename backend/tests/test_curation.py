@@ -46,9 +46,10 @@ def profile(
     player: str,
     tracks: Mapping[str, tuple[Signal, ...]] | Iterable[str],
     artists: Mapping[str, tuple[Signal, ...]] | None = None,
+    heard: Mapping[str, float] | None = None,
 ) -> TasteProfile:
     signals = dict(tracks) if isinstance(tracks, Mapping) else dict.fromkeys(tracks, SAVED)
-    return TasteProfile(player, player.title(), signals, artists or {})
+    return TasteProfile(player, player.title(), signals, artists or {}, heard or {})
 
 
 def pool(
@@ -167,6 +168,51 @@ def test_the_artist_cap_holds_while_other_artists_are_left():
 
     picked = [c.track_id for c in selection.picked]
     assert sum(t.startswith("same") for t in picked) == 2 and len(picked) == 10
+
+
+# --- songs heard lately ----------------------------------------------------------------------
+
+
+def test_songs_heard_lately_rest_while_others_are_left():
+    tracks = [track(f"t{n}", artist=f"a{n}", year=1970 + n) for n in range(20)]
+    heard = dict.fromkeys(["t0", "t1", "t2", "t3", "t4"], 2.0) | {"t5": 10.0}
+    p = pool([profile("ann", [t.id for t in tracks], heard=heard)], tracks)
+    for strategy in STRATEGIES.values():
+        picked = {c.track_id: c.why for c in strategy.curate(p, 15, random.Random(0))}
+        assert set(picked) == {f"t{n}" for n in range(5, 20)}, strategy.key
+        assert picked["t5"].heard == 10.0 and picked["t6"].heard is None
+        assert ", heard 10 days ago, score " in picked["t5"].short()
+
+
+def test_resting_songs_fill_the_deck_the_longest_rested_first():
+    tracks = [track(t, artist=t) for t in ("f1", "f2", "f3", "r2", "r4", "r6")]
+    best = (*SAVED, Signal("top_long", 1), Signal("playlist", 3))
+    ann = profile(
+        "ann",
+        {t.id: best if t.id == "r2" else SAVED for t in tracks},
+        heard={"r2": 2.0, "r4": 4.0, "r6": 6.0},
+    )
+    p = pool([ann], tracks)
+    for strategy in STRATEGIES.values():
+        picked = [c.track_id for c in strategy.curate(p, 5, random.Random(0))]
+        assert set(picked[:3]) == {"f1", "f2", "f3"}, strategy.key
+        assert picked[3:] == ["r6", "r4"], f"{strategy.key}: by days, not by score"
+
+
+def test_any_release_heard_by_any_player_rests_the_song():
+    tracks = [
+        track("original", artist="o", isrc="X1"),
+        track("remaster", artist="o", isrc="X1"),
+        *(track(f"t{n}", artist=f"a{n}") for n in range(5)),
+    ]
+    ann = profile("ann", ["original", *(f"t{n}" for n in range(5))])
+    ben = profile("ben", ["t0"], heard={"remaster": 1.0, "t0": 30.0})
+    p = pool([ann, ben], tracks)
+    k = Knowledge.of(p, Weights())
+    song = next(i for i, s in enumerate(k.songs) if "original" in s.track_ids)
+    assert k.resting(song) and k.heard[song] == 1.0
+    picked = Balanced().curate(p, 5, random.Random(0))
+    assert {c.track_id for c in picked} == {f"t{n}" for n in range(5)}
 
 
 # --- strategies ------------------------------------------------------------------------------

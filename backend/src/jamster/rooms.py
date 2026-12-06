@@ -10,7 +10,7 @@ import sqlite3
 import time
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -703,6 +703,7 @@ class Room:
         elif game.draws != before.draws:
             self._log_new_card(game)
         if game.draws != before.draws:
+            self._mark_heard(game.card)
             self._start_playback()
         if game.phase == "challenging" and before.phase != "challenging":
             self._open_window()
@@ -981,8 +982,16 @@ class Room:
             self._forget_deck()
             self._pending = entries
             self._log_new_card(self.game)
+            self._mark_heard(self.game.card)
             self._start_playback()
         await self.broadcast()
+
+    def _mark_heard(self, card: Card) -> None:
+        """Remember that the Spotify players in the game heard the card that came into play, so
+        the next decks give it a rest. The opening cards dealt onto the timelines don't count."""
+        ids = [s.spotify_id for s in self.seats if s.spotify_id and not s.left]
+        if ids:
+            db.mark_heard(self._s.conn, ids, [card.track_id], datetime.now(UTC).isoformat())
 
     def _forget_deck(self) -> None:
         """Drop the undrawn cards of the game that just started or ended."""

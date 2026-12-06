@@ -1,8 +1,10 @@
 """Which signals reach a deck: only those of the sources a player picked."""
 
 import sqlite3
+from datetime import UTC, datetime
 
 from jamster import db
+from jamster.deck import load_pool
 from jamster.models import Signal, Track
 
 
@@ -73,3 +75,18 @@ def test_a_new_version_needs_copying_and_a_vanished_source_takes_its_signals():
     assert next_up is not None and next_up.id == "top"
     row = conn.execute("SELECT COUNT(*) FROM track_signals WHERE source_id = 'playlist:b'")
     assert row.fetchone()[0] == 0
+
+
+def test_the_latest_hearing_counts_and_the_pool_has_it_in_days():
+    conn, _ = library()
+    db.mark_heard(conn, ["p"], ["t1", "t2"], "2026-12-01T12:00:00+00:00")
+    db.mark_heard(conn, ["p"], ["t1"], "2026-12-05T00:00:00+00:00")
+    assert db.last_heard(conn, "p") == {
+        "t1": "2026-12-05T00:00:00+00:00",
+        "t2": "2026-12-01T12:00:00+00:00",
+    }
+    pool = load_pool(conn, ["p"], now=datetime(2026, 12, 6, tzinfo=UTC))
+    assert pool.profiles[0].heard == {"t1": 1.0, "t2": 4.5}
+
+    db.delete_player(conn, "p")
+    assert db.last_heard(conn, "p") == {}

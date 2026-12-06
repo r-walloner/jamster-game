@@ -43,7 +43,9 @@ class Balanced(CurationStrategy):
         players = range(len(k.profiles))
         in_library = [i for i in range(len(k.songs)) if any(k.direct[p][i] for p in players)]
         mine = set(in_library)
-        classics = [i for i, s in enumerate(k.songs) if s.classic and i not in mine]
+        classics = [
+            i for i, s in enumerate(k.songs) if s.classic and i not in mine and not k.resting(i)
+        ]
 
         def group(i: int) -> float:
             knowing = sum(k.scores[p][i] >= self.knows for p in players)
@@ -61,7 +63,7 @@ class Balanced(CurationStrategy):
             (p, ranked([(i, group(i)) for i in in_library if k.direct[p][i]], rng, self.jitter))
             for p in libraries
         ]
-        fill(selection, core, n_library - n_signature, "core")
+        fill(selection, core, n_library - n_signature, "core", rested=False)
 
         signature: list[Ranking] = []
         for p in libraries:
@@ -74,8 +76,9 @@ class Balanced(CurationStrategy):
                 and k.best_other(i, p) < self.signature_others
             ]
             signature.append((p, ranked(scored, rng, self.jitter)))
-        fill(selection, signature, n_signature, "signature")
-        fill(selection, core, n_library - len(selection.picked), "core")  # too few signatures
+        fill(selection, signature, n_signature, "signature", rested=False)
+        # Too few signatures, or too few songs nobody heard lately.
+        fill(selection, core, n_library - len(selection.picked), "core")
 
         self._add_classics(selection, classics, size, pool.this_year, rng)
         return selection.picked

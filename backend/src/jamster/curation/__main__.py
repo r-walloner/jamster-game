@@ -62,7 +62,11 @@ def split(profile: TasteProfile, n: int, overlap: float, rng: random.Random) -> 
                 artists[o][artist_id] = signals
     return [
         TasteProfile(
-            f"{profile.player_id}/{o + 1}", f"{profile.name}/{o + 1}", tracks[o], artists[o]
+            f"{profile.player_id}/{o + 1}",
+            f"{profile.name}/{o + 1}",
+            tracks[o],
+            artists[o],
+            profile.heard,
         )
         for o in range(n)
     ]

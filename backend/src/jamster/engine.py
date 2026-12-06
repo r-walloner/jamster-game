@@ -6,11 +6,12 @@ A turn runs placing -> challenging -> picking -> revealed, then the next player'
                locks it in. They may pay a token to skip to another song, or buy the card (Buy),
                unless it would win them the game: it goes into their timeline unguessed and is
                revealed, with no challenge.
-  challenging  The challenge window: the other players challenge or pass. It closes when everyone
-               has decided, when as many players have challenged as the rules allow (one by
-               default: the first to challenge), or when the caller says time is up (CloseWindow);
-               the room runs the countdown, since the engine has no clock. Without a challenge the
-               card is revealed.
+  challenging  The challenge window: the other players challenge or pass. It opens on every
+               lock-in, even when nobody has a token to challenge with, so every turn keeps the
+               same rhythm. It closes when everyone has decided, when as many players have
+               challenged as the rules allow (one by default: the first to challenge), or when the
+               caller says time is up (CloseWindow); the room runs the countdown, since the engine
+               has no clock. Without a challenge the card is revealed.
   picking      In challenge order, each challenger marks a different slot of the active player's
                timeline and locks it in, paying a token. Then the card is revealed. A challenger
                who is away may be withdrawn (Withdraw) before locking in, paying nothing.
@@ -224,7 +225,6 @@ def apply(game: Game, action: Action) -> Game:
             _require(player == g.active, "It is not your turn")
             _require(g.slot is not None, "Place the card first")
             g.phase = "challenging"
-            _settle_window(g)
 
         case Skip(player):
             _require(g.phase == "placing", "You can only skip before locking in")

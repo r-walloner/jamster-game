@@ -191,9 +191,12 @@ def test_passing_is_final_and_buzzing_needs_a_token():
         play(g, e.Buzz("b"))
 
 
-def test_lock_reveals_at_once_when_nobody_can_challenge():
+def test_the_window_opens_even_when_nobody_can_challenge():
     g = play(game(1980, 1990, 2000, 2010, starting_tokens=0), e.Place("a", 1), e.Lock("a"))
-    assert g.phase == "revealed"
+    assert g.phase == "challenging", "the others see the challenge they cannot pay for"
+    with pytest.raises(e.RuleError, match="tokens"):
+        play(g, e.Buzz("b"))
+    assert play(g, e.CloseWindow()).phase == "revealed"
 
 
 def test_forced_reveal_drops_unlocked_challenges_for_free():

@@ -276,11 +276,14 @@ def test_only_the_player_on_turn_can_buy_and_only_before_the_lock_in():
         play(game(1980, 1990, 2000, 2010), e.Buy("a"))
 
 
-def test_buying_the_winning_card_ends_the_game_on_the_next_turn():
-    g = play(game(1980, 1990, 2000, 2010, starting_tokens=3, cards_to_win=2), e.Buy("a"))
-    assert (g.phase, g.winners, e.reached_target(g)) == ("revealed", [], ["a"])
-    g = play(g, e.NextTurn())
-    assert g.phase == "finished" and g.winners == ["a"]
+def test_the_winning_card_cannot_be_bought():
+    g = game(1980, 1990, 2000, 2010, starting_tokens=3, cards_to_win=2)
+    with pytest.raises(e.RuleError, match="would win"):
+        play(g, e.Buy("a"))
+    assert tokens(g, "a") == 3 and g.phase == "placing", "nothing is paid"
+
+    g = play(game(1980, 1990, 2000, 2010, starting_tokens=3, cards_to_win=3), e.Buy("a"))
+    assert years(g, "a") == [1980, 2000] and g.outcome == e.Outcome(True, "a", bought=True)
 
 
 def test_reaching_the_target_shows_the_reveal_then_wins():

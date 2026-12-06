@@ -11,14 +11,14 @@ interface BuyButtonProps {
   size?: 'xl'
 }
 
-/** The player on turn trades 3 tokens for the card in play. Greyed out if they can't. */
+/** The player on turn trades 3 tokens for the card in play. Greyed out if they can't or it would win. */
 export function BuyButton({ turn, id, size }: BuyButtonProps) {
-  const { as, canActFor } = useRoomTools()
+  const { as, canActFor, room } = useRoomTools()
   if (!canActFor(id) || !buyable(turn.game, id)) return null
   return (
     <Button
       size={size}
-      disabled={!canBuy(turn.game, id, turn.loading)}
+      disabled={!canBuy(turn.game, id, turn.loading, room.settings.cards_to_win)}
       aria-label={`Buy this card for ${BUY_COST} tokens`}
       onClick={() => turn.draw({ type: 'buy', ...as(id) })}
     >

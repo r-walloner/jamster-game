@@ -13,10 +13,21 @@ export function buyable(game: GameView, id: string): boolean {
   return game.phase === 'placing' && id === game.active
 }
 
-/** Can `id` buy the card in play right now? Also takes the tokens, and no new song `loading`. */
-export function canBuy(game: GameView, id: string, loading: boolean): boolean {
+/** Would one more card win `id` the game? Then it can't be bought (engine.py, Buy). */
+export function onMatchPoint(game: GameView, id: string, cardsToWin: number): boolean {
+  const cards = game.players.find((player) => player.id === id)?.timeline.length ?? 0
+  return cards + 1 >= cardsToWin
+}
+
+/**
+ * Can `id` buy the card in play right now? Also takes the tokens, no new song `loading`,
+ * and not the card that would win the game.
+ */
+export function canBuy(game: GameView, id: string, loading: boolean, cardsToWin: number): boolean {
   const tokens = game.players.find((player) => player.id === id)?.tokens ?? 0
-  return buyable(game, id) && tokens >= BUY_COST && !loading
+  return (
+    buyable(game, id) && tokens >= BUY_COST && !loading && !onMatchPoint(game, id, cardsToWin)
+  )
 }
 
 /** Is a card from `year` in order at `slot`? Equal years may go on either side, as in the engine. */

@@ -3,8 +3,9 @@
 A turn runs placing -> challenging -> picking -> revealed, then the next player's turn starts.
 
   placing      The active player hears the song, puts the card into a slot of their timeline and
-               locks it in. They may pay a token to skip to another song, or buy the card (Buy):
-               it goes into their timeline unguessed and is revealed, with no challenge.
+               locks it in. They may pay a token to skip to another song, or buy the card (Buy),
+               unless it would win them the game: it goes into their timeline unguessed and is
+               revealed, with no challenge.
   challenging  The challenge window: the other players challenge or pass. It closes when everyone
                has decided, when as many players have challenged as the rules allow (one by
                default: the first to challenge), or when the caller says time is up (CloseWindow);
@@ -309,8 +310,13 @@ def apply(game: Game, action: Action) -> Game:
             # The player on turn buys the card instead of guessing; nobody can challenge it.
             _require(g.phase == "placing", "You can only buy the card before locking it in")
             _require(player == g.active, "Only the player on turn can buy the card")
-            _pay(g, player, g.rules.buy_cost)
             buyer = _player(g, player)
+            # Buying is a way to catch up, not to finish: the winning card must be guessed.
+            _require(
+                len(buyer.timeline) + 1 < g.rules.cards_to_win,
+                "You can't buy the card that would win the game",
+            )
+            _pay(g, player, g.rules.buy_cost)
             g.slot = bisect_right([c.year for c in buyer.timeline], g.card.year)
             _give(buyer, g.card, g.slot)
             g.outcome = Outcome(True, player, bought=True)
